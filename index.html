@@ -1,0 +1,4311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Casa Mercado — Virtual Tour of the Rizal Ancestral House (Calamba, Laguna)</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Three.js r128 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <!-- Heritage Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['"Cinzel"', 'Georgia', 'serif'],
+            serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+            sans: ['"Inter"', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            narra: '#2A180D',
+            parchment: '#F4EBD9',
+            parchmentDark: '#E6D6B8',
+            brass: '#D99B26',
+            sepiaInk: '#2E1E12',
+            shrineMint: '#9AB8A2'
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #140c07;
+      color: #F8F3E8;
+      font-family: 'Inter', sans-serif;
+      user-select: none;
+    }
+
+    canvas#worldCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    .heritage-panel {
+      background: rgba(24, 15, 9, 0.86);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(217, 155, 38, 0.42);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.68);
+    }
+
+    /* Open Book & Chronicle Parchment Styling */
+    .book-cover {
+      background: linear-gradient(135deg, #3b1e10 0%, #241108 50%, #361b0e 100%);
+      border: 3px solid #8c5d23;
+      box-shadow:
+        0 28px 70px rgba(0, 0, 0, 0.88),
+        inset 0 0 24px rgba(0, 0, 0, 0.72);
+    }
+
+    .book-page-left {
+      background:
+        radial-gradient(circle at 85% 50%, rgba(160, 128, 82, 0.14) 0%, transparent 65%),
+        linear-gradient(to right, #ede0c6 0%, #f7efe0 88%, #dcc9a5 100%);
+      color: #2b1b10;
+    }
+
+    .book-page-right {
+      background:
+        radial-gradient(circle at 15% 50%, rgba(160, 128, 82, 0.14) 0%, transparent 65%),
+        linear-gradient(to left, #ede0c6 0%, #f7efe0 88%, #dcc9a5 100%);
+      color: #2b1b10;
+    }
+
+    .book-spine-shadow {
+      background: linear-gradient(
+        to right,
+        rgba(38, 22, 10, 0.0) 0%,
+        rgba(38, 22, 10, 0.22) 46%,
+        rgba(20, 10, 4, 0.45) 50%,
+        rgba(38, 22, 10, 0.22) 54%,
+        rgba(38, 22, 10, 0.0) 100%
+      );
+    }
+
+    /* Vintage Photo Corners */
+    .photo-frame {
+      position: relative;
+      background: #fdf9f0;
+      padding: 10px;
+      border: 1px solid #c2ae8a;
+      box-shadow: 0 6px 18px rgba(43, 27, 16, 0.25);
+    }
+
+    .photo-corner {
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      background: #2b1b10;
+      z-index: 2;
+    }
+    .photo-corner.tl { top: 4px; left: 4px; clip-path: polygon(0 0, 100% 0, 0 100%); }
+    .photo-corner.tr { top: 4px; right: 4px; clip-path: polygon(0 0, 100% 0, 100% 100%); }
+    .photo-corner.bl { bottom: 4px; left: 4px; clip-path: polygon(0 0, 0 100%, 100% 100%); }
+    .photo-corner.br { bottom: 4px; right: 4px; clip-path: polygon(100% 0, 0 100%, 100% 100%); }
+
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(43, 27, 16, 0.08);
+      border-radius: 999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(139, 93, 35, 0.45);
+      border-radius: 999px;
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    @keyframes reticlePulse {
+      0%, 100% { transform: translate(-50%, -50%) scale(1); }
+      50% { transform: translate(-50%, -50%) scale(1.25); }
+    }
+    .reticle-active {
+      animation: reticlePulse 1.1s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 3D First-Person Viewport Canvas -->
+  <canvas id="worldCanvas"></canvas>
+
+  <!-- Floating Proximity Nameplates Container (Projected from 3D Family Figures) -->
+  <div id="floatingLabelsLayer" class="fixed inset-0 pointer-events-none z-10 overflow-hidden"></div>
+
+  <!-- Center First-Person Crosshair & Raycast Prompt -->
+  <div id="hudReticleWrap" class="fixed inset-0 pointer-events-none z-20 hidden">
+    <div id="reticleDot"
+      class="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full border-2 border-amber-200/80 bg-amber-400/30 transition-all duration-150">
+    </div>
+
+    <!-- Interactive Object / Person Prompt Pill -->
+    <div id="interactPrompt"
+      class="fixed top-[55%] left-1/2 -translate-x-1/2 hidden flex-col items-center text-center">
+      <div class="heritage-panel rounded-2xl px-4 py-2 border border-amber-400/70">
+        <p id="interactTitle" class="font-serif text-lg font-bold text-amber-200 leading-tight"></p>
+        <p id="interactSubtitle" class="text-[11px] text-amber-100/95 mt-0.5"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Heritage HUD Bar -->
+  <header id="topHud" class="fixed top-3 left-3 right-3 z-20 hidden flex-col lg:flex-row lg:items-start lg:justify-between gap-2.5 pointer-events-none">
+
+    <!-- Left: Location Plaque & Controls Hint -->
+    <div class="flex flex-wrap items-center gap-2.5 pointer-events-auto">
+      <div class="heritage-panel rounded-2xl px-4 py-2.5 flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="12" cy="12" r="4" fill="currentColor" fill-opacity="0.3" />
+            <path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1" stroke-linecap="round" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span id="hudFloorBadge" class="text-[10px] font-semibold uppercase tracking-widest px-2 py-0.5 rounded-full bg-amber-500/25 text-amber-300 border border-amber-400/30">
+              Ground Floor
+            </span>
+            <span class="text-[11px] text-amber-200/75 hidden sm:inline">Museo ni José Rizal &bull; Calamba, Laguna</span>
+          </div>
+          <h1 id="hudRoomName" class="font-display text-base sm:text-lg font-bold text-amber-100 tracking-wide mt-0.5">
+            Front Courtyard &amp; Bronze Monument
+          </h1>
+        </div>
+      </div>
+
+      <!-- Compact Controls Reminder -->
+      <div class="heritage-panel rounded-2xl px-3.5 py-2 text-[11px] text-amber-100/85 hidden xl:flex items-center gap-2.5">
+        <span><strong class="text-amber-300">WASD</strong> Walk</span>
+        <span class="text-amber-500/40">|</span>
+        <span><strong class="text-amber-300">Shift</strong> Sprint</span>
+        <span class="text-amber-500/40">|</span>
+        <span><strong class="text-amber-300">Space</strong> Jump</span>
+        <span class="text-amber-500/40">|</span>
+        <span><strong class="text-amber-300">Click / Drag</strong> Look</span>
+        <span class="text-amber-500/40">|</span>
+        <span><strong class="text-amber-300">E / Click</strong> Interact</span>
+      </div>
+    </div>
+
+    <!-- Right: Soundscape Toggle + Directory + Family Tree Book + Circular Mini-Map -->
+    <div class="flex items-start gap-2.5 pointer-events-auto self-end lg:self-auto">
+      <div class="flex flex-col items-end gap-2">
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <!-- Web Audio Ambient Acoustic Soundscape Toggle -->
+          <button id="btnToggleAudio" type="button" title="Toggle Calamba Acoustic & Garden Soundscape"
+            class="heritage-panel rounded-2xl px-3 py-2 text-xs font-semibold text-amber-200 hover:bg-amber-500/25 border border-amber-400/50 flex items-center gap-1.5 transition-colors">
+            <svg id="audioIconOff" class="w-4 h-4 text-amber-300/70" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+              <line x1="23" y1="9" x2="17" y2="15" />
+              <line x1="17" y1="9" x2="23" y2="15" />
+            </svg>
+            <svg id="audioIconOn" class="w-4 h-4 text-emerald-300 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14" />
+            </svg>
+            <span id="audioBtnLabel" class="hidden md:inline">Sound: Off</span>
+          </button>
+
+          <!-- Toggle Family & Room Directory Drawer -->
+          <button id="btnToggleDirectory" type="button"
+            class="heritage-panel rounded-2xl px-3.5 py-2 text-xs font-semibold text-amber-200 hover:bg-amber-500/25 border border-amber-400/50 flex items-center gap-2 transition-colors">
+            <svg class="w-4 h-4 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+              <circle cx="9" cy="7" r="4" />
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+            </svg>
+            <span>Rooms &amp; Family (13)</span>
+          </button>
+
+          <!-- Direct Open Library Books Button -->
+          <button id="btnQuickOpenBooks" type="button"
+            class="heritage-panel rounded-2xl px-3.5 py-2 text-xs font-semibold bg-amber-500/25 text-amber-200 hover:bg-amber-500/35 border border-amber-400/50 flex items-center gap-1.5 transition-colors">
+            <svg class="w-4 h-4 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+              <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+            </svg>
+            <span class="hidden sm:inline">Go to Biblioteca</span>
+          </button>
+        </div>
+
+        <!-- Collapsible Quick-Travel & 13 Family Members Directory Drawer -->
+        <div id="directoryDrawer" class="hidden heritage-panel rounded-2xl p-3.5 w-[92vw] sm:w-[410px] max-h-[70vh] overflow-y-auto custom-scroll border border-amber-400/45">
+          <div class="flex items-center justify-between border-b border-amber-400/20 pb-2 mb-2.5">
+            <span class="text-[11px] font-bold uppercase tracking-widest text-amber-300">Quick-Travel Rooms &amp; Landmarks</span>
+            <button id="btnCloseDirectory" type="button" class="text-amber-200/70 hover:text-white text-sm px-1">&times;</button>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5 mb-4">
+            <button data-room="courtyard" class="room-btn px-2.5 py-1.5 rounded-xl text-left text-[11px] font-medium bg-white/5 hover:bg-amber-500/25 text-amber-100">Front Courtyard &amp; Statue</button>
+            <button data-room="bahaykubo" class="room-btn px-2.5 py-1.5 rounded-xl text-left text-[11px] font-medium bg-white/5 hover:bg-amber-500/25 text-amber-100">Garden &amp; Bahay Kubo</button>
+            <button data-room="welltower" class="room-btn px-2.5 py-1.5 rounded-xl text-left text-[11px] font-medium bg-white/5 hover:bg-amber-500/25 text-amber-100">Stone Well Tower (Balon)</button>
+            <button data-room="zaguan" class="room-btn px-2.5 py-1.5 rounded-xl text-left text-[11px] font-medium bg-white/5 hover:bg-amber-500/25 text-amber-100">Zaguan &amp; Karwahe</button>
+            <button data-room="gf_gallery" class="room-btn px-2.5 py-1.5 rounded-xl text-left text-[11px] font-medium bg-white/5 hover:bg-amber-500/25 text-amber-100">Ground Gallery &amp; Mural</button>
+            <button data-room="antesala" class="room-btn px-2.5 py-1.5 rounded-xl text-left text-[11px] font-medium bg-white/5 hover:bg-amber-500/25 text-amber-100">Antesala &amp; Biblioteca</button>
+            <button data-room="sala" class="room-btn px-2.5 py-1.5 rounded-xl text-left text-[11px] font-medium bg-white/5 hover:bg-amber-500/25 text-amber-100">Grand Sala (Main Parlor)</button>
+            <button data-room="comedor" class="room-btn px-2.5 py-1.5 rounded-xl text-left text-[11px] font-medium bg-white/5 hover:bg-amber-500/25 text-amber-100">Comedor (Dining Hall)</button>
+            <button data-room="cocina" class="room-btn px-2.5 py-1.5 rounded-xl text-left text-[11px] font-medium bg-white/5 hover:bg-amber-500/25 text-amber-100">La Cocina (Kitchen)</button>
+            <button data-room="girls_room" class="room-btn px-2.5 py-1.5 rounded-xl text-left text-[11px] font-medium bg-white/5 hover:bg-amber-500/25 text-amber-100">Kuwarto ng mga Babae</button>
+            <button data-room="boys_room" class="room-btn px-2.5 py-1.5 rounded-xl text-left text-[11px] font-medium bg-white/5 hover:bg-amber-500/25 text-amber-100">Kuwarto ng mga Lalaki</button>
+            <button data-room="parents_room" class="room-btn px-2.5 py-1.5 rounded-xl text-left text-[11px] font-medium bg-white/5 hover:bg-amber-500/25 text-amber-100">Kuwarto ng mga Magulang</button>
+            <button data-room="azotea" class="room-btn px-2.5 py-1.5 rounded-xl text-left text-[11px] font-medium bg-white/5 hover:bg-amber-500/25 text-amber-100 col-span-2">La Azotea &amp; Exterior Stone Stairs</button>
+          </div>
+
+          <div class="border-b border-amber-400/20 pb-2 mb-2.5">
+            <span class="text-[11px] font-bold uppercase tracking-widest text-amber-300">
+              Meet the 13 Mercado-Rizal Family Members
+            </span>
+          </div>
+          <div id="familyDirectoryList" class="space-y-1.5">
+            <!-- Populated dynamically with teleport-to-person buttons -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Circular Mini-Map Radar -->
+      <div class="heritage-panel rounded-full p-1.5 hidden sm:block shrink-0" title="Estate Floor Plan & Family Radar">
+        <canvas id="minimapCanvas" width="124" height="124" class="rounded-full block"></canvas>
+      </div>
+    </div>
+  </header>
+
+  <!-- Mobile / Trackpad On-Screen Controls -->
+  <div id="touchControls" class="fixed bottom-4 left-4 right-4 z-20 hidden justify-between items-end pointer-events-none md:hidden">
+    <div id="joyBase" class="w-28 h-28 rounded-full heritage-panel border border-amber-400/40 relative pointer-events-auto flex items-center justify-center">
+      <div id="joyKnob" class="w-11 h-11 rounded-full bg-amber-400/60 border border-amber-200 shadow-lg pointer-events-none"></div>
+    </div>
+
+    <div class="flex flex-col gap-2 pointer-events-auto">
+      <button id="btnMobileJump" type="button"
+        class="px-4 py-2.5 rounded-2xl heritage-panel border border-amber-400/40 text-amber-100 font-semibold text-xs shadow-lg active:scale-95">
+        Jump
+      </button>
+      <button id="btnMobileInteract" type="button"
+        class="px-5 py-3.5 rounded-2xl heritage-panel border border-amber-400/60 text-amber-200 font-semibold text-xs shadow-xl active:scale-95">
+        Inspect / Meet
+      </button>
+    </div>
+  </div>
+
+  <!-- Welcome Heritage Title Overlay -->
+  <div id="welcomeOverlay" class="fixed inset-0 z-40 flex items-center justify-center p-4 bg-[#120a05]/85 backdrop-blur-md">
+    <div class="heritage-panel rounded-3xl max-w-2xl w-full p-6 sm:p-9 text-center border border-amber-400/45 shadow-2xl max-h-[92vh] overflow-y-auto custom-scroll">
+      <p class="text-xs uppercase tracking-[0.28em] text-amber-300/90 font-semibold">
+        Museo ni José Rizal &bull; Calamba, Laguna
+      </p>
+      <h1 class="font-display text-3xl sm:text-5xl font-bold text-amber-100 mt-2 tracking-wide">
+        Casa Mercado
+      </h1>
+      <p class="font-serif italic text-xl sm:text-2xl text-amber-200/90 mt-1">
+        Interactive 3D Virtual Tour of the Rizal Ancestral House
+      </p>
+
+      <div class="w-24 h-px bg-gradient-to-r from-transparent via-amber-400 to-transparent mx-auto my-4"></div>
+
+      <p class="text-sm sm:text-base text-amber-100/85 leading-relaxed max-w-xl mx-auto">
+        Step inside an architecturally faithful 3D recreation of the historic Rizal Shrine in Calamba—featuring mossy <em>piedra de adobe</em> masonry, pastel mint-green vertical clapboards, continuous sliding Capiz <em>ventanas</em>, red <em>teja</em> roof with cupola lantern, the tall stone well tower (<em>balon</em>), exterior terracotta stairs, and sky-blue wooden ceilings.
+        Meet all <strong>13 Mercado-Rizal family members</strong> frozen mid-chore and explore the antique books inside <strong>La Biblioteca</strong>.
+      </p>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-5 text-left text-xs">
+        <div class="rounded-2xl bg-black/30 border border-amber-400/20 p-3.5">
+          <span class="text-amber-300 font-semibold block mb-1">1. Tour Both Floors &amp; Grounds</span>
+          <span class="text-amber-100/75">Walk with <strong>WASD</strong>, sprint with <strong>Shift</strong>, and climb both the interior wooden <em>escalera</em> and exterior stone stairs.</span>
+        </div>
+        <div class="rounded-2xl bg-black/30 border border-amber-400/20 p-3.5">
+          <span class="text-amber-300 font-semibold block mb-1">2. Meet All 13 Relatives</span>
+          <span class="text-amber-100/75">Aim at Doña Teodora sweeping leaves, Pepe reading, or any sibling and press <strong>E / Click</strong> for their chronicle.</span>
+        </div>
+        <div class="rounded-2xl bg-black/30 border border-amber-400/20 p-3.5">
+          <span class="text-amber-300 font-semibold block mb-1">3. Open Library Books</span>
+          <span class="text-amber-100/75">Inspect the <strong>Family Tree Ledger</strong> and <strong>Sepia Photo Albums</strong> on the reading table in <em>La Biblioteca</em>.</span>
+        </div>
+      </div>
+
+      <div class="mt-6 flex flex-wrap items-center justify-center gap-3">
+        <button id="btnStartTour" type="button"
+          class="px-7 py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-stone-950 font-display font-bold text-sm tracking-wider uppercase shadow-lg transition-transform active:scale-95">
+          Enter the Courtyard
+        </button>
+        <button id="btnStartInLibrary" type="button"
+          class="px-5 py-3.5 rounded-2xl bg-white/10 hover:bg-white/15 text-amber-200 border border-amber-400/35 font-medium text-xs transition-colors">
+          Jump to Library &amp; Pepe
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Family Member Chronicle Modal -->
+  <div id="personModal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-5 bg-black/80 backdrop-blur-sm">
+    <div class="book-cover rounded-3xl max-w-3xl w-full overflow-hidden shadow-2xl">
+      <div class="px-5 py-3 bg-[#1f0f07] border-b border-amber-600/35 flex items-center justify-between">
+        <span class="text-[11px] uppercase tracking-[0.22em] text-amber-300 font-semibold">
+          Casa Mercado Living Tableau &bull; Family Chronicle
+        </span>
+        <button id="btnClosePersonModal" type="button"
+          class="px-3 py-1 rounded-lg bg-rose-900/60 hover:bg-rose-800 text-amber-100 border border-rose-500/40 text-xs font-semibold">
+          Close [Esc]
+        </button>
+      </div>
+
+      <div class="book-page-right p-5 sm:p-8 max-h-[82vh] overflow-y-auto custom-scroll">
+        <div class="flex flex-col sm:flex-row gap-6 items-start">
+          <!-- Sepia Archival Portrait -->
+          <div class="w-44 sm:w-48 shrink-0 mx-auto sm:mx-0">
+            <div class="photo-frame">
+              <span class="photo-corner tl"></span>
+              <span class="photo-corner tr"></span>
+              <span class="photo-corner bl"></span>
+              <span class="photo-corner br"></span>
+              <canvas id="personPortraitCanvas" width="220" height="250" class="w-full h-auto block"></canvas>
+            </div>
+            <p id="personRoomTag" class="text-center font-serif italic text-xs text-[#5c3e26] mt-2"></p>
+          </div>
+
+          <!-- Biographical Details -->
+          <div class="flex-1 min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="personRelationBadge" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-widest bg-amber-900/15 text-amber-950">
+                Relation
+              </span>
+              <span id="personYears" class="font-serif italic text-sm font-semibold text-amber-950">
+                Years
+              </span>
+            </div>
+
+            <h2 id="personFullName" class="font-display text-2xl sm:text-3xl font-bold text-[#241409] mt-2 leading-tight">
+              Name
+            </h2>
+            <p id="personNickname" class="font-serif italic text-lg text-[#6e4726] mt-0.5">
+              Nickname
+            </p>
+
+            <div class="mt-4 rounded-2xl bg-[#e7d6b5]/70 border border-amber-900/25 p-3.5">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-amber-950/80 block">
+                Scene &amp; Daily Chore in Casa Mercado
+              </span>
+              <p id="personChoreDesc" class="font-serif text-base sm:text-lg text-[#2b1b10] font-semibold mt-0.5 leading-snug"></p>
+            </div>
+
+            <div class="mt-4">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-amber-950/80 block mb-1">
+                Historical Biography
+              </span>
+              <p id="personBioText" class="font-serif text-lg text-[#241409] leading-relaxed"></p>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-6 pt-4 border-t border-amber-900/20 flex flex-wrap items-center justify-between gap-2">
+          <button id="btnOpenTreeFromPerson" type="button"
+            class="px-4 py-2 rounded-xl bg-[#3b1e10] hover:bg-[#4e2916] text-amber-100 text-xs font-semibold">
+            View in Family Tree Ledger
+          </button>
+          <div class="flex items-center gap-2">
+            <button id="btnNextFamilyMember" type="button"
+              class="px-4 py-2 rounded-xl bg-amber-700/20 hover:bg-amber-700/30 text-[#2b1b10] border border-amber-900/30 text-xs font-semibold">
+              Next Family Member &rarr;
+            </button>
+            <button id="btnDonePersonModal" type="button"
+              class="px-5 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold">
+              Resume Tour
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Historical Plaque / Artifact Inspection Modal -->
+  <div id="plaqueModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+    <div class="heritage-panel rounded-3xl max-w-2xl w-full p-5 sm:p-6 border border-amber-400/50 shadow-2xl max-h-[88vh] overflow-y-auto custom-scroll">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <span id="plaqueCategory" class="text-[10px] uppercase tracking-[0.22em] text-amber-300 font-semibold">
+            Historical Marker
+          </span>
+          <h3 id="plaqueTitle" class="font-display text-xl sm:text-2xl font-bold text-amber-100 mt-1">
+            Artifact Title
+          </h3>
+        </div>
+        <button id="btnClosePlaque" type="button"
+          class="p-2 rounded-xl text-amber-200/70 hover:text-white hover:bg-white/10">
+          &times;
+        </button>
+      </div>
+      <div class="w-16 h-px bg-amber-400/50 my-3"></div>
+      <div id="plaqueImageWrap" class="hidden mb-4 rounded-2xl overflow-hidden border border-amber-400/40 bg-[#f4ebd9] p-3 text-center">
+        <img id="plaqueImage" src="family.jpeg" alt="The Rizal Mercado Family Tree" class="w-full max-h-[42vh] object-contain mx-auto rounded-xl" />
+      </div>
+      <p id="plaqueBody" class="font-serif text-base sm:text-lg text-amber-50/95 leading-relaxed whitespace-pre-line"></p>
+      <div class="mt-5 flex justify-end">
+        <button id="btnDonePlaque" type="button"
+          class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-semibold text-xs">
+          Continue Tour
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Interactive Open Antique Book Reader Modal (Strictly Isolated Single Volume) -->
+  <div id="bookModal" class="fixed inset-0 z-50 hidden items-center justify-center p-2 sm:p-5 bg-black/85 backdrop-blur-md">
+    <div class="book-cover rounded-3xl w-full max-w-6xl h-[92vh] sm:h-[86vh] flex flex-col overflow-hidden relative">
+
+      <!-- Book Top Binding Header (Single Volume Only — Zero Cross-Book Tabs) -->
+      <div id="bookBindingHeader" class="px-4 sm:px-7 py-3 bg-[#1f0f07] border-b border-amber-600/35 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-3 min-w-0">
+          <span id="bookVolumeBadge" class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-widest bg-amber-500/20 text-amber-300 border border-amber-400/30 shrink-0">
+            Tomo I &bull; Biblioteca Mercado
+          </span>
+          <h2 id="bookHeaderTitle" class="font-display text-base sm:text-xl font-bold text-amber-100 tracking-wide truncate">
+            Book Title
+          </h2>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <span id="bookSubjectTag" class="hidden md:inline-block text-[11px] font-serif italic text-amber-200/80">
+            Exclusive Volume
+          </span>
+          <button id="btnCloseBook" type="button"
+            class="px-3.5 py-1.5 rounded-lg bg-rose-900/65 hover:bg-rose-800 text-amber-100 border border-rose-500/40 text-xs font-semibold">
+            Close Volume [Esc]
+          </button>
+        </div>
+      </div>
+
+      <!-- Open Two-Page Spread Container -->
+      <div class="flex-1 grid grid-cols-1 lg:grid-cols-2 overflow-hidden relative">
+        <div class="hidden lg:block pointer-events-none absolute inset-y-0 left-1/2 -translate-x-1/2 w-10 book-spine-shadow z-10"></div>
+        <div id="bookLeftPage" class="book-page-left p-5 sm:p-8 overflow-y-auto custom-scroll border-b lg:border-b-0 lg:border-r border-amber-900/25"></div>
+        <div id="bookRightPage" class="book-page-right p-5 sm:p-8 overflow-y-auto custom-scroll"></div>
+      </div>
+
+      <!-- Bottom Page Flip Footer -->
+      <div id="bookFooterNav" class="px-5 py-2.5 bg-[#1f0f07] border-t border-amber-600/35 flex items-center justify-between text-xs text-amber-200/85 shrink-0">
+        <button id="btnPrevPage" type="button"
+          class="px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 disabled:opacity-35 disabled:pointer-events-none font-medium flex items-center gap-1.5">
+          <span>&larr;</span>
+          <span>Previous Page</span>
+        </button>
+        <span id="bookPageIndicator" class="font-serif italic text-sm text-amber-200">
+          Folio I
+        </span>
+        <button id="btnNextPage" type="button"
+          class="px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 disabled:opacity-35 disabled:pointer-events-none font-medium flex items-center gap-1.5">
+          <span>Next Page</span>
+          <span>&rarr;</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * CASA MERCADO — REALISTIC 3D VIRTUAL TOUR OF DR. JOSÉ RIZAL'S ANCESTRAL HOME
+     * ============================================================================
+     */
+
+    const FIXED_FAMILY_TREE_IMAGE = 'family.jpeg';
+
+    // ---------------------------------------------------------------------------
+    // 1. ALL 13 HOUSEHOLD FAMILY MEMBERS (FROZEN 3D TABLEAUX DATA)
+    // ---------------------------------------------------------------------------
+    const HOUSEHOLD_MEMBERS = [
+      {
+        id: 'teodora',
+        name: 'Doña Teodora Alonso Realonda',
+        nickname: 'Nanay / Lolay (Mother of José Rizal)',
+        years: '1827 – 1911',
+        relation: 'Matriarch & First Teacher',
+        roomLabel: 'Garden Courtyard (Under the Tropical Trees)',
+        chore: 'Sweeping dry fallen leaves along the garden lawn with a walis tingting (coconut midrib broom).',
+        bio: 'Born in Meisik, Tondo, Manila, and educated at the Colegio de Santa Rosa, Doña Teodora was fluent in Spanish and gifted in mathematics and poetry. She taught all eleven of her children to read at age three, tended the family orchard and ground-floor store, and recounted the parable of the moth on La Azotea.',
+        isFemale: true,
+        isChild: false,
+        pose: 'sweeping',
+        attireColor: '#3b2847',
+        tapisColor: '#1f1626',
+        pos: { x: 6.2, y: 0, z: 12.6 },
+        rotY: -0.7,
+        viewOffset: { x: 4.4, y: 0, z: 14.4, yaw: -0.68 }
+      },
+      {
+        id: 'francisco',
+        name: 'Don Francisco Engracio Mercado',
+        nickname: 'Tatay / Kikoy (Father of José Rizal)',
+        years: '1818 – 1898',
+        relation: 'Patriarch of Casa Mercado',
+        roomLabel: 'Ground Floor Zaguan (Farm Ledger Desk)',
+        chore: 'Inspecting Calamba rice and sugarcane harvest ledgers beside stored grain sacks and gilingang bato in the Zaguan.',
+        bio: 'Born in Biñan and educated in Latin and Philosophy at Colegio de San José in Manila, Don Francisco leased fertile lands from the Calamba hacienda and built this stone-and-narra Bahay na Bato. He assembled a library of over 1,000 volumes and was described by José as "a model of fathers."',
+        isFemale: false,
+        isChild: false,
+        pose: 'ledger',
+        attireColor: '#efe6d2',
+        trouserColor: '#241c18',
+        pos: { x: 3.1, y: 0, z: 4.8 },
+        rotY: -1.45,
+        viewOffset: { x: 1.2, y: 0, z: 5.0, yaw: -1.45 }
+      },
+      {
+        id: 'jose',
+        name: 'Dr. José Protacio Rizal ("Pepe")',
+        nickname: 'Pepe (7th Child • National Hero)',
+        years: 'June 19, 1861 – Dec 30, 1896',
+        relation: '7th Child of Francisco & Teodora',
+        roomLabel: 'Second Floor • La Biblioteca (Library)',
+        chore: 'Seated at the mahogany reading table studying an illustrated volume beside the glowing brass oil lamp.',
+        bio: 'Born in the Kuwarto ng mga Magulang of this house on June 19, 1861. Even as a boy in Calamba, Pepe devoured books in his father’s library, sketched landscapes of Mount Makiling, and sculpted clay figurines. He later became an ophthalmologist, polymath, and author of Noli Me Tángere and El Filibusterismo.',
+        isFemale: false,
+        isChild: true,
+        pose: 'reading_seated',
+        attireColor: '#f5ebd6',
+        trouserColor: '#3a2d24',
+        pos: { x: 5.65, y: 4.2, z: 1.65 },
+        rotY: 0.0,
+        viewOffset: { x: 5.65, y: 4.2, z: 3.85, yaw: 0.0 }
+      },
+      {
+        id: 'paciano',
+        name: 'Paciano Rizal',
+        nickname: 'Kuya Paciano (2nd Child • Only Brother)',
+        years: '1851 – 1930',
+        relation: 'Eldest Son & Revolutionary General',
+        roomLabel: 'Ground Floor Zaguan (Beside the Karwahe)',
+        chore: 'Tending to the leather harness and spoked wheel of the family Karwahe / Quiles carriage.',
+        bio: 'Ten years older than José, Paciano was his brother’s mentor, confidant, and benefactor. A disciple of martyred priest Fr. José Burgos, Paciano managed the Calamba farm to fund José’s studies in Europe, and after 1896 served as a General of the Philippine Revolution in Laguna.',
+        isFemale: false,
+        isChild: false,
+        pose: 'carriage',
+        attireColor: '#e6dcc8',
+        trouserColor: '#3b2b1e',
+        pos: { x: -3.2, y: 0, z: 2.3 },
+        rotY: 1.45,
+        viewOffset: { x: -1.4, y: 0, z: 2.8, yaw: 1.3 }
+      },
+      {
+        id: 'saturnina',
+        name: 'Saturnina Rizal ("Neneng")',
+        nickname: 'Ate Neneng (1st Child • Eldest Sister)',
+        years: '1850 – 1913',
+        relation: 'Eldest of the Eleven Children',
+        roomLabel: 'Second Floor • Grand Sala (Main Parlor)',
+        chore: 'Seated in a bentwood Vienna cane chair embroidering piña cloth on a wooden hoop.',
+        bio: 'The eldest sibling who helped Doña Teodora teach young Pepe the alphabet. Saturnina later published Pascual Poblete’s Tagalog translation of Noli Me Tángere and supported José during his years abroad.',
+        isFemale: true,
+        isChild: false,
+        pose: 'embroidering',
+        attireColor: '#7a2e3a',
+        tapisColor: '#2b1418',
+        pos: { x: -5.5, y: 4.2, z: 5.4 },
+        rotY: 2.6,
+        viewOffset: { x: -4.2, y: 4.2, z: 3.3, yaw: 0.45 }
+      },
+      {
+        id: 'narcisa',
+        name: 'Narcisa Rizal ("Sisa")',
+        nickname: 'Ate Sisa (3rd Child)',
+        years: '1852 – 1939',
+        relation: '3rd Child • Musician & Teacher',
+        roomLabel: 'Second Floor • Grand Sala (Parlor Table)',
+        chore: 'Arranging musical scores beside the circular cloth-topped parlor table and bronze Rizal bust.',
+        bio: 'A gifted musician and schoolteacher who pawned her jewelry to help finance José’s travels in Europe. After Rizal’s execution in December 1896, Narcisa searched Manila’s cemeteries until she located his unmarked grave at Paco Cemetery.',
+        isFemale: true,
+        isChild: false,
+        pose: 'music',
+        attireColor: '#284b63',
+        tapisColor: '#162936',
+        pos: { x: -6.3, y: 4.2, z: 1.6 },
+        rotY: 1.4,
+        viewOffset: { x: -4.2, y: 4.2, z: 1.8, yaw: 1.45 }
+      },
+      {
+        id: 'olimpia',
+        name: 'Olimpia Rizal ("Ypia")',
+        nickname: 'Ate Ypia (4th Child)',
+        years: '1855 – 1887',
+        relation: '4th Child',
+        roomLabel: 'Second Floor • Comedor (Dining Hall)',
+        chore: 'Setting porcelain dinner plates along the long narra dining table beneath the pleated beige punkah fan.',
+        bio: 'Known throughout the household for her lively wit and warmth. While studying at La Concordia College, Olimpia befriended Segunda Katigbak—José’s first love—and exchanged playful letters with Pepe while he studied in Spain.',
+        isFemale: true,
+        isChild: false,
+        pose: 'table_setting',
+        attireColor: '#3a5a40',
+        tapisColor: '#1f3323',
+        pos: { x: -3.2, y: 4.2, z: -4.1 },
+        rotY: 1.55,
+        viewOffset: { x: -1.6, y: 4.2, z: -3.8, yaw: 1.35 }
+      },
+      {
+        id: 'lucia',
+        name: 'Lucia Rizal',
+        nickname: 'Ate Lucia (5th Child)',
+        years: '1857 – 1919',
+        relation: '5th Child',
+        roomLabel: 'Second Floor • La Cocina (Traditional Kitchen)',
+        chore: 'Frothing hot tsokolate in a clay palayok pot with a wooden batirol beside the kalan hearth.',
+        bio: 'Married Mariano Herbosa of Calamba and shared bravely in the family’s struggles against colonial injustice. When Mariano died of cholera in 1889 and was denied a church burial because of his kinship to Rizal, José defended his memory in La Solidaridad.',
+        isFemale: true,
+        isChild: false,
+        pose: 'cooking',
+        attireColor: '#8c5327',
+        tapisColor: '#3b210e',
+        pos: { x: -5.4, y: 4.2, z: -8.3 },
+        rotY: 1.45,
+        viewOffset: { x: -3.4, y: 4.2, z: -8.3, yaw: 1.55 }
+      },
+      {
+        id: 'maria',
+        name: 'María Rizal ("Biang")',
+        nickname: 'Ate Biang (6th Child)',
+        years: '1859 – 1945',
+        relation: '6th Child',
+        roomLabel: 'Second Floor • Kuwarto ng mga Babae',
+        chore: 'Folding embroidered linens beside the carved canopy bed, cane butaca chair, and tocador vanity dresser.',
+        bio: 'A trusted confidante to whom José wrote candidly about his plans to establish a Filipino settlement in Borneo and his marriage to Josephine Bracken.',
+        isFemale: true,
+        isChild: false,
+        pose: 'folding',
+        attireColor: '#5e4b73',
+        tapisColor: '#2d2238',
+        pos: { x: 2.3, y: 4.2, z: -3.5 },
+        rotY: -1.4,
+        viewOffset: { x: 0.7, y: 4.2, z: -3.4, yaw: -1.45 }
+      },
+      {
+        id: 'concepcion',
+        name: 'Concepción Rizal ("Concha")',
+        nickname: 'Concha (8th Child)',
+        years: '1862 – 1865',
+        relation: '8th Child • Pepe’s Beloved Little Sister',
+        roomLabel: 'Garden Courtyard (By the Bahay Kubo)',
+        chore: 'Playing happily beside young Pepe’s Bahay Kubo nipa hut and the bronze monument of Pepe and Usman.',
+        bio: 'Born one year after José, little Concha was his inseparable childhood playmate. When she died of illness at age three in 1865, four-year-old Pepe wept his first bitter tears of grief—later writing that losing Concha was his "first sorrow."',
+        isFemale: true,
+        isChild: true,
+        pose: 'playing',
+        attireColor: '#d97b84',
+        tapisColor: '#8c3b44',
+        pos: { x: -6.3, y: 0, z: 14.3 },
+        rotY: -0.9,
+        viewOffset: { x: -4.2, y: 0, z: 15.6, yaw: 0.9 }
+      },
+      {
+        id: 'josefa',
+        name: 'Josefa Rizal ("Panggoy")',
+        nickname: 'Ate Panggoy (9th Child)',
+        years: '1865 – 1945',
+        relation: '9th Child • Katipunan Women’s President',
+        roomLabel: 'Second Floor • La Azotea (Rear Terrace)',
+        chore: 'Watering potted ferns with a clay pitcher along the terracotta-balustered railing of La Azotea.',
+        bio: 'Despite living with epilepsy, Josefa possessed fierce courage. Following José’s martyrdom, she joined the Katipunan and served as president of its women’s chapter, safeguarding secret revolutionary documents.',
+        isFemale: true,
+        isChild: false,
+        pose: 'watering',
+        attireColor: '#2f6655',
+        tapisColor: '#18362d',
+        pos: { x: 2.3, y: 4.2, z: -10.1 },
+        rotY: 3.0,
+        viewOffset: { x: 1.4, y: 4.2, z: -8.2, yaw: -0.45 }
+      },
+      {
+        id: 'trinidad',
+        name: 'Trinidad Rizal ("Trining")',
+        nickname: 'Ate Trining (10th Child)',
+        years: '1868 – 1951',
+        relation: '10th Child • Custodian of Mi Último Adiós',
+        roomLabel: 'Second Floor • La Biblioteca (Estante Bookcases)',
+        chore: 'Dusting and organizing leather-bound volumes along the tall glass-front mahogany estante bookcases.',
+        bio: 'On December 29, 1896, Trinidad visited José in his Fort Santiago cell on the eve of his execution. Speaking in English so guards would not understand, José whispered "There is something inside" as he handed her the alcohol lamp concealing Mi Último Adiós.',
+        isFemale: true,
+        isChild: false,
+        pose: 'shelving',
+        attireColor: '#8f6229',
+        tapisColor: '#422c10',
+        pos: { x: 7.0, y: 4.2, z: 0.5 },
+        rotY: -1.4,
+        viewOffset: { x: 4.9, y: 4.2, z: 0.9, yaw: -1.35 }
+      },
+      {
+        id: 'soledad',
+        name: 'Soledad Rizal ("Choleng")',
+        nickname: 'Choleng (11th & Youngest Child)',
+        years: '1870 – 1929',
+        relation: '11th & Youngest Child • Educator',
+        roomLabel: 'Second Floor • Kuwarto ng mga Magulang',
+        chore: 'Arranging fragrant white sampaguita blossoms beside the gothic-arched wooden urna home altar.',
+        bio: 'The youngest of the eleven Rizal children, educated at La Concordia College. She became a respected teacher in Calamba and received thoughtful letters of counsel from José regarding honor, education, and family duty.',
+        isFemale: true,
+        isChild: false,
+        pose: 'flowers',
+        attireColor: '#4a6fa5',
+        tapisColor: '#233652',
+        pos: { x: 4.7, y: 4.2, z: -5.3 },
+        rotY: -1.5,
+        viewOffset: { x: 3.1, y: 4.2, z: -5.0, yaw: -1.35 }
+      }
+    ];
+
+    // ---------------------------------------------------------------------------
+    // 2. COMPLETE GENEALOGY & PHOTOGRAPH ARCHIVE DATA (LIBRARY BOOKS)
+    // ---------------------------------------------------------------------------
+    const RIZAL_FAMILY_TREE = [
+      {
+        id: 'domingo',
+        gen: 1,
+        name: 'Domingo Lam-co',
+        nickname: 'Cua Yi-nam (Great-Great-Grandfather)',
+        years: '1662 – 1752',
+        relation: 'Paternal Patriarch',
+        spouse: 'Ines de la Rosa',
+        bio: 'A Chinese merchant and scholar from Sionggue, Quanzhou, Fujian, who immigrated to the Philippines and was baptized at the Parian church in Binondo in 1697, taking the Christian name Domingo. He later settled in Biñan, Laguna, and adopted the surname "Mercado" (meaning "market").'
+      },
+      {
+        id: 'ines',
+        gen: 1,
+        name: 'Ines de la Rosa',
+        nickname: 'Great-Great-Grandmother',
+        years: 'c. 1680 – 1765',
+        relation: 'Paternal Matriarch',
+        spouse: 'Domingo Lam-co',
+        bio: 'Daughter of Agustin Chinco, a cultured Chinese rice merchant in Binondo, and Jacinta Rafaela. Together with Domingo Lam-co, she helped establish the prosperous agricultural estate in Biñan, Laguna.'
+      },
+      {
+        id: 'francisco_sr',
+        gen: 2,
+        name: 'Francisco Mercado I',
+        nickname: 'Great-Grandfather',
+        years: '1731 – 1801',
+        relation: 'Son of Domingo Lam-co',
+        spouse: 'Bernarda Monicha',
+        bio: 'Born in Biñan, Laguna, Francisco became a respected landowner and served as Gobernadorcillo (municipal magistrate) of Biñan in 1783.'
+      },
+      {
+        id: 'bernarda',
+        gen: 2,
+        name: 'Bernarda Monicha',
+        nickname: 'Great-Grandmother',
+        years: 'c. 1735 – 1805',
+        relation: 'Paternal Great-Grandmother',
+        spouse: 'Francisco Mercado I',
+        bio: 'A native of San Pedro Tunasan, Laguna, who married Francisco Mercado I in 1771 and raised their family in Biñan.'
+      },
+      {
+        id: 'juan',
+        gen: 3,
+        name: 'Juan Mercado',
+        nickname: 'Kapitan Juan (Paternal Grandfather)',
+        years: '1775 – 1838',
+        relation: 'Son of Francisco Mercado I',
+        spouse: 'Cirila Alejandro',
+        bio: 'Served three terms as Gobernadorcillo of Biñan (1808, 1813, and 1823). Known for his generosity and civic leadership, he elected to move his family’s tax classification from mestizo de sangley to indio to share equal civic standing with his neighbors.'
+      },
+      {
+        id: 'cirila',
+        gen: 3,
+        name: 'Cirila Alejandro',
+        nickname: 'Paternal Grandmother',
+        years: 'c. 1780 – 1852',
+        relation: 'Paternal Grandmother',
+        spouse: 'Juan Mercado',
+        bio: 'Daughter of Chinese-Filipino parents Juan Siongco and Maria Guiño. She raised thirteen children with Kapitan Juan in Biñan, including Don Francisco Engracio Mercado.'
+      },
+      {
+        id: 'francisco',
+        gen: 4,
+        name: 'Don Francisco Engracio Mercado',
+        nickname: 'Tatay / Kikoy (Father of José Rizal)',
+        years: '1818 – 1898',
+        relation: 'Father of José Rizal',
+        spouse: 'Teodora Alonso Realonda',
+        bio: 'Born in Biñan and educated at Colegio de San José in Manila, Don Francisco moved to Calamba and became a prosperous tenant-farmer of the Dominican estate. He built this stone-and-narra Bahay na Bato and collected a library of over 1,000 volumes.'
+      },
+      {
+        id: 'teodora',
+        gen: 4,
+        name: 'Doña Teodora Alonso Realonda',
+        nickname: 'Nanay / Lolay (Mother of José Rizal)',
+        years: '1827 – 1911',
+        relation: 'Mother of José Rizal',
+        spouse: 'Francisco Engracio Mercado',
+        bio: 'Educated at Colegio de Santa Rosa in Manila, Doña Teodora was an accomplished businesswoman, poet, and mathematician. She was José’s first teacher, instilling in him a love of reading, prayer, and moral courage.'
+      },
+      {
+        id: 'saturnina',
+        gen: 5,
+        name: 'Saturnina Rizal ("Neneng")',
+        nickname: '1st Child • Eldest Sister',
+        years: '1850 – 1913',
+        relation: 'Eldest Sister of José Rizal',
+        spouse: 'Manuel T. Hidalgo',
+        bio: 'Married Manuel T. Hidalgo of Tanauan, Batangas. She helped teach young Pepe to read and later published Pascual Poblete’s Tagalog translation of Noli Me Tángere.'
+      },
+      {
+        id: 'paciano',
+        gen: 5,
+        name: 'Paciano Rizal',
+        nickname: '2nd Child • Only Brother',
+        years: '1851 – 1930',
+        relation: 'Elder Brother of José Rizal',
+        spouse: 'Severina Decena',
+        bio: 'José’s second father, mentor, and chief financial supporter during his European studies. Following Rizal’s martyrdom, Paciano served as a General in the Philippine Revolution.'
+      },
+      {
+        id: 'narcisa',
+        gen: 5,
+        name: 'Narcisa Rizal ("Sisa")',
+        nickname: '3rd Child',
+        years: '1852 – 1939',
+        relation: 'Sister of José Rizal',
+        spouse: 'Antonino Lopez',
+        bio: 'A schoolteacher and musician who pawned her jewelry to support José’s studies abroad and located his unmarked grave at Paco Cemetery after December 30, 1896.'
+      },
+      {
+        id: 'olimpia',
+        gen: 5,
+        name: 'Olimpia Rizal ("Ypia")',
+        nickname: '4th Child',
+        years: '1855 – 1887',
+        relation: 'Sister of José Rizal',
+        spouse: 'Silvestre Ubaldo',
+        bio: 'Married telegraph operator Silvestre Ubaldo. She studied at La Concordia College where she befriended Segunda Katigbak and exchanged affectionate letters with Pepe.'
+      },
+      {
+        id: 'lucia',
+        gen: 5,
+        name: 'Lucia Rizal',
+        nickname: '5th Child',
+        years: '1857 – 1919',
+        relation: 'Sister of José Rizal',
+        spouse: 'Mariano Herbosa',
+        bio: 'Married Mariano Herbosa of Calamba and stood steadfastly with the family during the Calamba agrarian persecutions and exile.'
+      },
+      {
+        id: 'maria',
+        gen: 5,
+        name: 'María Rizal ("Biang")',
+        nickname: '6th Child',
+        years: '1859 – 1945',
+        relation: 'Sister of José Rizal',
+        spouse: 'Daniel Faustino Cruz',
+        bio: 'Married Daniel Faustino Cruz of Biñan. José confided in her about his plans for a Filipino colony in Borneo and his devotion to Josephine Bracken.'
+      },
+      {
+        id: 'jose',
+        gen: 5,
+        name: 'Dr. José Protacio Rizal ("Pepe")',
+        nickname: '7th Child • Philippine National Hero',
+        years: 'June 19, 1861 – Dec 30, 1896',
+        relation: 'National Hero of the Philippines',
+        spouse: 'Josephine Bracken',
+        bio: 'Ophthalmologist, novelist, poet, sculptor, linguist, and reformist. Author of Noli Me Tángere (1887), El Filibusterismo (1891), and Mi Último Adiós (1896). Executed at Bagumbayan on December 30, 1896.'
+      },
+      {
+        id: 'concepcion',
+        gen: 5,
+        name: 'Concepción Rizal ("Concha")',
+        nickname: '8th Child',
+        years: '1862 – 1865',
+        relation: 'Younger Sister of José Rizal',
+        spouse: 'Died at age 3',
+        bio: 'Pepe’s beloved childhood playmate. Her death from illness at age three caused four-year-old José his very first sorrow.'
+      },
+      {
+        id: 'josefa',
+        gen: 5,
+        name: 'Josefa Rizal ("Panggoy")',
+        nickname: '9th Child',
+        years: '1865 – 1945',
+        relation: 'Sister of José Rizal',
+        spouse: 'Unmarried',
+        bio: 'Served as president of the women’s chapter of the Katipunan after Rizal’s execution, safeguarding revolutionary records.'
+      },
+      {
+        id: 'trinidad',
+        gen: 5,
+        name: 'Trinidad Rizal ("Trining")',
+        nickname: '10th Child',
+        years: '1868 – 1951',
+        relation: 'Sister of José Rizal',
+        spouse: 'Unmarried',
+        bio: 'Received the alcohol cooking stove from José in Fort Santiago on December 29, 1896, rescuing the manuscript of Mi Último Adiós hidden inside.'
+      },
+      {
+        id: 'soledad',
+        gen: 5,
+        name: 'Soledad Rizal ("Choleng")',
+        nickname: 'Choleng (11th & Youngest Child)',
+        years: '1870 – 1929',
+        relation: '11th & Youngest Child • Educator',
+        spouse: 'Pantaleon Quintero',
+        bio: 'Educated at La Concordia College, Soledad became a respected schoolteacher in Calamba and received wise letters of counsel from José.'
+      }
+    ];
+
+    const LIBRARY_VOLUMES = {
+      familyTree: {
+        badge: 'Tomo I • Genealogía Exclusiva',
+        title: 'Genealogía de la Familia Mercado-Rizal',
+        subject: 'Dedicated Exclusively to the Mercado-Rizal Family Lineage',
+        headerBg: '#2b0d0a',
+        pages: [
+          { type: 'interactive_tree', label: 'Folio I: Interactive Lineage Chart (1818–1951)' },
+          {
+            type: 'original_chart',
+            label: 'Folio II: The Rizal Mercado Family Tree Photograph',
+            caption: 'The Rizal Mercado Family Tree — Calamba, Laguna, Philippines (Francisco Mercado & Teodora Alonso, m. 1848, and Their Eleven Children)',
+            notes: 'This archival family tree plate illustrates the union of Don Francisco Mercado (1818–1898) and Doña Teodora Alonso (1827–1911), married in 1848, branching out to all eleven Mercado-Rizal children in birth order: Saturnina, Paciano, Narcisa, Olimpia, Lucia, María, Dr. José Rizal, Concepción (who passed away at age three before a portrait was taken), Josefa, Trinidad, and Soledad.'
+          }
+        ]
+      },
+      albumFamily: {
+        badge: 'Tomo II • Álbum de Retratos',
+        title: 'Retratos de la Familia Rizal',
+        subject: 'Dedicated Exclusively to Archival Portraits of the Mercado-Rizal Family',
+        headerBg: '#122923',
+        pages: [
+          {
+            plate: 'Lámina I',
+            year: 'c. 1885, Calamba',
+            caption: 'Don Francisco Engracio Mercado (1818–1898)',
+            imageUrl: 'https://commons.wikimedia.org/wiki/Special:FilePath/Francisco_Mercado.jpg',
+            artType: 'portrait_francisco',
+            notes: 'Patriarch of Casa Mercado in Calamba, Laguna. Respected by townsfolk and friars alike for his integrity, industry, and love of books.'
+          },
+          {
+            plate: 'Lámina II',
+            year: 'c. 1890, Manila',
+            caption: 'Doña Teodora Alonso Realonda (1827–1911)',
+            imageUrl: 'https://commons.wikimedia.org/wiki/Special:FilePath/Teodora_Alonso.jpg',
+            artType: 'portrait_teodora',
+            notes: 'José Rizal’s mother and first teacher, pictured in traditional embroidered piña baro at saya.'
+          },
+          {
+            plate: 'Lámina III',
+            year: '1875, Ateneo Municipal',
+            caption: 'Young José Protacio Rizal at Age 14',
+            imageUrl: 'https://commons.wikimedia.org/wiki/Special:FilePath/Jose_Rizal_1875.jpg',
+            artType: 'portrait_young_rizal',
+            notes: 'Studio portrait taken while Rizal was a medal-winning student of Bachiller en Artes at the Ateneo Municipal de Manila.'
+          },
+          {
+            plate: 'Lámina IV',
+            year: '1890, Madrid',
+            caption: 'Dr. José Rizal in Madrid',
+            imageUrl: 'https://commons.wikimedia.org/wiki/Special:FilePath/Jose_Rizal_full.jpg',
+            artType: 'portrait_europe_rizal',
+            notes: 'Taken during Rizal’s years writing for La Solidaridad and completing El Filibusterismo in Europe.'
+          }
+        ]
+      },
+      albumHouse: {
+        badge: 'Tomo III • Archivo de Calamba',
+        title: 'Recuerdos de Calamba',
+        subject: 'Dedicated Exclusively to Photographs of the Rizal Ancestral House',
+        headerBg: '#36210c',
+        pages: [
+          {
+            plate: 'Vista I',
+            year: 'Calamba, Laguna',
+            caption: 'Exterior Facade of the Rizal Ancestral House (Bahay na Bato)',
+            imageUrl: 'https://commons.wikimedia.org/wiki/Special:FilePath/Rizal_Shrine_Calamba.jpg',
+            artType: 'view_facade',
+            notes: 'The iconic two-story Bahay na Bato in Calamba, Laguna, combining thick piedra de adobe ground-floor masonry with pastel mint-green vertical hardwood clapboards, sliding Capiz windows, and red clay teja roof tiles.'
+          },
+          {
+            plate: 'Vista II',
+            year: 'Calamba, Laguna',
+            caption: 'Courtyard & Grounds of the Rizal Shrine',
+            imageUrl: 'https://commons.wikimedia.org/wiki/Special:FilePath/Rizal_Shrine_Outdoor_(Calamba,_Laguna).jpg',
+            artType: 'view_bahay_kubo',
+            notes: 'View of the landscaped tropical garden, stone walkways, and orchard trees surrounding the Mercado-Rizal residence in Calamba.'
+          },
+          {
+            plate: 'Vista III',
+            year: '1950, Calamba',
+            caption: 'Official Historical Marker of the Birthplace of Dr. José Rizal',
+            imageUrl: 'https://commons.wikimedia.org/wiki/Special:FilePath/Birthplace_of_José_Rizal_historical_marker.jpg',
+            artType: 'view_facade',
+            notes: 'Mounted on the front adobe wall beside the heavy timber portón entrance, commemorating June 19, 1861—the birth date of José Rizal inside this house.'
+          },
+          {
+            plate: 'Vista IV',
+            year: 'c. 1880, Calamba',
+            caption: 'La Azotea & the Original Circular Stone Well (Balon)',
+            imageUrl: null,
+            artType: 'view_azotea',
+            notes: 'The open terracotta-tiled terrace and tall square adobe well tower housing the original circular well (balon) that survived World War II.'
+          }
+        ]
+      },
+      albumRelics: {
+        badge: 'Tomo IV • Obras y Reliquias',
+        title: 'Obras y Reliquias de José Rizal',
+        subject: 'Dedicated Exclusively to Literary Works, Sculptures & Personal Relics',
+        headerBg: '#0e1d36',
+        pages: [
+          {
+            plate: 'Reliquia I',
+            year: '1887, Berlin',
+            caption: 'First Edition Cover of Noli Me Tángere',
+            imageUrl: 'https://commons.wikimedia.org/wiki/Special:FilePath/Noli_Me_Tangere.jpg',
+            artType: 'relic_noli',
+            notes: 'Designed by Rizal himself in Berlin. The symbolic cover contrasts the cross, pomelo blossoms, and laurel leaves on the right with a friar’s sandal, whip, helmet, and chains on the left.'
+          },
+          {
+            plate: 'Reliquia II',
+            year: '1891, Ghent',
+            caption: 'First Edition Cover of El Filibusterismo',
+            imageUrl: 'https://commons.wikimedia.org/wiki/Special:FilePath/El_filibusterismo_first_edition_cover.jpg',
+            artType: 'relic_noli',
+            notes: 'Published in Ghent, Belgium in September 1891 and dedicated to the memory of the martyred priests Mariano Gómez, José Burgos, and Jacinto Zamora (Gomburza).'
+          },
+          {
+            plate: 'Reliquia III',
+            year: '1890, Brussels',
+            caption: 'The Triumph of Science over Death (Scientia)',
+            imageUrl: 'https://commons.wikimedia.org/wiki/Special:FilePath/Triumph_of_Science_over_Death.jpg',
+            artType: 'relic_sculpture',
+            notes: 'Clay sculpture modeled by Dr. José Rizal in Brussels and sent to his close friend Prof. Ferdinand Blumentritt—depicting a woman standing atop a skull while holding a radiant torch aloft.'
+          },
+          {
+            plate: 'Reliquia IV',
+            year: '1896, Fort Santiago',
+            caption: 'The Alcohol Cooking Lamp (Cocina de Alcohol)',
+            imageUrl: null,
+            artType: 'relic_lamp',
+            notes: 'The small brass alcohol stove used by Rizal in his Fort Santiago cell. Inside its fuel reservoir, folded tightly, lay the fourteen-stanza farewell poem Mi Último Adiós handed to his sister Trinidad.'
+          }
+        ]
+      }
+    };
+
+    // ---------------------------------------------------------------------------
+    // 3. PROCEDURAL CANVAS TEXTURES (FAITHFUL TO RIZAL SHRINE VIDEO TOUR)
+    // ---------------------------------------------------------------------------
+    const TextureFactory = {
+      makeCanvas(w, h) {
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        return c;
+      },
+
+      // Weathered Gray & Mossy Piedra de Adobe Stone Blocks with White Mortar Lines
+      mossyAdobeStone() {
+        const c = this.makeCanvas(512, 512);
+        const g = c.getContext('2d');
+        g.fillStyle = '#ddd6c7';
+        g.fillRect(0, 0, 512, 512);
+
+        const rows = 8;
+        const cols = 4;
+        const bh = 512 / rows;
+        const bw = 512 / cols;
+
+        for (let r = 0; r < rows; r++) {
+          const offset = (r % 2) * (bw * 0.5);
+          for (let col = -1; col <= cols; col++) {
+            const x = col * bw + offset;
+            const y = r * bh;
+            const shade = 104 + Math.floor(Math.random() * 26);
+            g.fillStyle = `rgb(${shade}, ${shade + 2}, ${shade - 4})`;
+            g.fillRect(x + 3, y + 3, bw - 6, bh - 6);
+
+            for (let s = 0; s < 55; s++) {
+              const isMoss = Math.random() < 0.24;
+              g.fillStyle = isMoss
+                ? 'rgba(78, 102, 62, 0.35)'
+                : Math.random() > 0.5
+                  ? 'rgba(42, 40, 36, 0.24)'
+                  : 'rgba(185, 180, 170, 0.18)';
+              g.fillRect(x + 4 + Math.random() * (bw - 8), y + 4 + Math.random() * (bh - 8), 3, 2);
+            }
+          }
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        return tex;
+      },
+
+      // Pastel Mint / Sage-Green Vertical Wooden Clapboard Siding with White Trim
+      mintVerticalClapboard() {
+        const c = this.makeCanvas(512, 512);
+        const g = c.getContext('2d');
+
+        g.fillStyle = '#9bb8a2';
+        g.fillRect(0, 0, 512, 512);
+
+        const plankW = 32;
+        for (let x = 0; x < 512; x += plankW) {
+          g.fillStyle = (x / plankW) % 2 === 0 ? 'rgba(255,255,255,0.06)' : 'rgba(30,55,40,0.08)';
+          g.fillRect(x, 0, plankW, 512);
+          g.fillStyle = 'rgba(46, 74, 55, 0.38)';
+          g.fillRect(x, 0, 2, 512);
+        }
+
+        g.fillStyle = '#f5f2eb';
+        g.fillRect(0, 0, 512, 22);
+        g.fillRect(0, 344, 512, 16);
+        g.fillRect(0, 492, 512, 20);
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        return tex;
+      },
+
+      // Sliding Translucent Capiz Shell Window Grid + Dark Brown Hardwood Frame + Capiz Transom
+      capizWindowWithTransom() {
+        const c = this.makeCanvas(512, 512);
+        const g = c.getContext('2d');
+
+        g.fillStyle = '#3b2110';
+        g.fillRect(0, 0, 512, 512);
+
+        const drawCapizGrid = (startX, startY, width, height, cols, rows) => {
+          const cw = width / cols;
+          const ch = height / rows;
+          for (let r = 0; r < rows; r++) {
+            for (let col = 0; col < cols; col++) {
+              const x = startX + col * cw;
+              const y = startY + r * ch;
+              const grad = g.createRadialGradient(
+                x + cw * 0.5, y + ch * 0.5, 2,
+                x + cw * 0.5, y + ch * 0.5, cw * 0.68
+              );
+              grad.addColorStop(0, '#fffef8');
+              grad.addColorStop(0.74, '#f2e8d2');
+              grad.addColorStop(1, '#d8c8a8');
+              g.fillStyle = grad;
+              g.fillRect(x + 2, y + 2, cw - 4, ch - 4);
+            }
+          }
+        };
+
+        drawCapizGrid(14, 12, 484, 88, 10, 2);
+
+        g.fillStyle = '#2e180a';
+        g.fillRect(0, 102, 512, 16);
+
+        drawCapizGrid(14, 120, 484, 244, 8, 5);
+
+        g.fillStyle = '#2e180a';
+        g.fillRect(0, 366, 512, 16);
+
+        g.fillStyle = '#1b110a';
+        g.fillRect(16, 382, 480, 114);
+        g.fillStyle = '#4f2c15';
+        for (let bx = 30; bx < 480; bx += 30) {
+          g.fillRect(bx, 382, 11, 114);
+        }
+
+        return new THREE.CanvasTexture(c);
+      },
+
+      // Warm Cream / Butter-Yellow Vertical Wooden Plank Interior Wall with Dark Hardwood Trim
+      creamVerticalPlankWall() {
+        const c = this.makeCanvas(512, 512);
+        const g = c.getContext('2d');
+
+        g.fillStyle = '#f3e5c3';
+        g.fillRect(0, 0, 512, 512);
+
+        const plankW = 32;
+        for (let x = 0; x < 512; x += plankW) {
+          g.fillStyle = (x / plankW) % 2 === 0 ? 'rgba(255,250,235,0.22)' : 'rgba(195,168,118,0.12)';
+          g.fillRect(x, 0, plankW, 512);
+          g.fillStyle = 'rgba(138, 104, 58, 0.34)';
+          g.fillRect(x, 0, 2, 512);
+        }
+
+        g.fillStyle = '#3b2110';
+        g.fillRect(0, 478, 512, 34);
+        g.fillRect(0, 378, 512, 10);
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        return tex;
+      },
+
+      // Soft Sky-Blue Painted Wooden Ceiling with Dark Brown Ceiling Joists
+      skyBlueCeiling() {
+        const c = this.makeCanvas(512, 512);
+        const g = c.getContext('2d');
+
+        g.fillStyle = '#a7c6d9';
+        g.fillRect(0, 0, 512, 512);
+
+        for (let x = 0; x < 512; x += 24) {
+          g.fillStyle = 'rgba(72, 106, 128, 0.25)';
+          g.fillRect(x, 0, 2, 512);
+        }
+
+        g.fillStyle = '#3b2110';
+        for (let y = 0; y < 512; y += 128) {
+          g.fillRect(0, y, 512, 18);
+        }
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(3, 3);
+        return tex;
+      },
+
+      // Red Baldosa Clay Floor Tiles (Zaguan & Azotea)
+      redBaldosaTile() {
+        const c = this.makeCanvas(512, 512);
+        const g = c.getContext('2d');
+        g.fillStyle = '#5c2c1d';
+        g.fillRect(0, 0, 512, 512);
+
+        const tiles = 4;
+        const ts = 512 / tiles;
+        for (let r = 0; r < tiles; r++) {
+          for (let col = 0; col < tiles; col++) {
+            const x = col * ts;
+            const y = r * ts;
+            const shade = (r + col) % 2 === 0 ? '#9e472d' : '#8f3d25';
+            g.fillStyle = shade;
+            g.fillRect(x + 3, y + 3, ts - 6, ts - 6);
+
+            for (let s = 0; s < 28; s++) {
+              g.fillStyle = Math.random() > 0.5 ? 'rgba(60, 22, 12, 0.22)' : 'rgba(214, 130, 96, 0.16)';
+              g.fillRect(x + 5 + Math.random() * (ts - 10), y + 5 + Math.random() * (ts - 10), 2, 2);
+            }
+          }
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(6, 6);
+        return tex;
+      },
+
+      // Polished Philippine Narra Hardwood Planks
+      narraWood(baseHex = '#4f2912', grainHex = '#2e1608', plankCount = 8) {
+        const c = this.makeCanvas(512, 512);
+        const g = c.getContext('2d');
+        g.fillStyle = baseHex;
+        g.fillRect(0, 0, 512, 512);
+
+        const pw = 512 / plankCount;
+        for (let i = 0; i < plankCount; i++) {
+          const px = i * pw;
+          g.fillStyle = i % 2 === 0 ? 'rgba(255, 220, 180, 0.04)' : 'rgba(15, 6, 2, 0.08)';
+          g.fillRect(px, 0, pw, 512);
+
+          g.strokeStyle = grainHex;
+          g.globalAlpha = 0.24;
+          g.lineWidth = 1.2;
+          for (let line = 0; line < 14; line++) {
+            const lx = px + 3 + Math.random() * (pw - 6);
+            g.beginPath();
+            g.moveTo(lx, 0);
+            g.bezierCurveTo(lx + 4, 170, lx - 4, 340, lx, 512);
+            g.stroke();
+          }
+          g.globalAlpha = 1.0;
+
+          g.fillStyle = 'rgba(20, 9, 3, 0.55)';
+          g.fillRect(px, 0, 2, 512);
+        }
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        return tex;
+      },
+
+      // Overlapping Spanish-Filipino Red Clay Barrel Tiles (Teja Roof)
+      clayTileRoof() {
+        const c = this.makeCanvas(512, 512);
+        const g = c.getContext('2d');
+        g.fillStyle = '#6e2816';
+        g.fillRect(0, 0, 512, 512);
+
+        const rows = 10;
+        const cols = 12;
+        const rh = 512 / rows;
+        const cw = 512 / cols;
+
+        for (let r = 0; r < rows; r++) {
+          const y = r * rh;
+          for (let col = 0; col < cols; col++) {
+            const x = col * cw;
+            const grad = g.createLinearGradient(x, y, x + cw, y);
+            grad.addColorStop(0, '#591e10');
+            grad.addColorStop(0.5, '#a84226');
+            grad.addColorStop(1, '#4a180c');
+            g.fillStyle = grad;
+            g.fillRect(x + 1, y + 1, cw - 2, rh - 2);
+          }
+          g.fillStyle = 'rgba(28, 8, 4, 0.45)';
+          g.fillRect(0, y + rh - 4, 512, 4);
+        }
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(8, 6);
+        return tex;
+      },
+
+      // Glass-Front Mahogany Estante Bookcase filled with Antique Volumes
+      bookshelf() {
+        const c = this.makeCanvas(512, 512);
+        const g = c.getContext('2d');
+        g.fillStyle = '#261207';
+        g.fillRect(0, 0, 512, 512);
+
+        const spineColors = ['#6e1d16', '#1b4332', '#1d3557', '#7f4f24', '#4a1c40', '#8c5319', '#2b2d42'];
+        const shelves = 5;
+        const sh = 512 / shelves;
+
+        for (let s = 0; s < shelves; s++) {
+          const sy = s * sh;
+          let bx = 14;
+          while (bx < 486) {
+            const bw = 12 + Math.floor(Math.random() * 12);
+            const bh = sh - 20 - Math.floor(Math.random() * 14);
+            g.fillStyle = spineColors[Math.floor(Math.random() * spineColors.length)];
+            g.fillRect(bx, sy + sh - 12 - bh, bw - 2, bh);
+
+            g.fillStyle = 'rgba(229, 179, 66, 0.65)';
+            g.fillRect(bx + 1, sy + sh - 12 - bh + 8, bw - 4, 2);
+            g.fillRect(bx + 1, sy + sh - 22, bw - 4, 2);
+            bx += bw;
+          }
+          g.fillStyle = '#4a2510';
+          g.fillRect(0, sy + sh - 12, 512, 12);
+        }
+
+        g.strokeStyle = '#3b1c0b';
+        g.lineWidth = 14;
+        g.strokeRect(0, 0, 512, 512);
+        g.fillStyle = 'rgba(210, 235, 245, 0.08)';
+        g.fillRect(10, 10, 492, 492);
+
+        return new THREE.CanvasTexture(c);
+      },
+
+      // Carved Glass-Front China Cabinet (Aparador de Vajilla) with Blue-and-White Porcelain
+      chinaCabinet() {
+        const c = this.makeCanvas(512, 512);
+        const g = c.getContext('2d');
+        g.fillStyle = '#2e1609';
+        g.fillRect(0, 0, 512, 512);
+
+        const shelves = 4;
+        const sh = 512 / shelves;
+        for (let s = 0; s < shelves; s++) {
+          const sy = s * sh;
+          for (let px = 56; px <= 456; px += 80) {
+            g.fillStyle = '#f8fafc';
+            g.beginPath();
+            g.arc(px, sy + sh * 0.54, 26, 0, Math.PI * 2);
+            g.fill();
+
+            g.strokeStyle = '#1d4ed8';
+            g.lineWidth = 2.5;
+            g.beginPath();
+            g.arc(px, sy + sh * 0.54, 18, 0, Math.PI * 2);
+            g.stroke();
+          }
+          g.fillStyle = '#4f2912';
+          g.fillRect(0, sy + sh - 12, 512, 12);
+        }
+
+        g.strokeStyle = '#3b1c0b';
+        g.lineWidth = 14;
+        g.strokeRect(0, 0, 512, 512);
+        return new THREE.CanvasTexture(c);
+      },
+
+      // Ground-Floor "The Rizal Mercado Family Tree" Frame Placeholder (while family.jpeg loads)
+      talaangkananMural() {
+        const c = this.makeCanvas(1024, 576);
+        const g = c.getContext('2d');
+
+        const bg = g.createRadialGradient(512, 288, 60, 512, 288, 560);
+        bg.addColorStop(0, '#f7eed9');
+        bg.addColorStop(0.75, '#efe0c1');
+        bg.addColorStop(1, '#dec89f');
+        g.fillStyle = bg;
+        g.fillRect(0, 0, 1024, 576);
+
+        g.strokeStyle = '#6e4e2e';
+        g.lineWidth = 6;
+        g.strokeRect(18, 18, 988, 540);
+
+        g.strokeStyle = '#9c7850';
+        g.setLineDash([12, 8]);
+        g.lineWidth = 3;
+        g.strokeRect(42, 42, 940, 492);
+        g.setLineDash([]);
+
+        g.fillStyle = '#2b1b10';
+        g.font = 'bold 34px Georgia, serif';
+        g.textAlign = 'center';
+        g.fillText('THE RIZAL MERCADO FAMILY TREE', 512, 210);
+
+        g.font = 'italic 22px Georgia, serif';
+        g.fillStyle = '#5c3e26';
+        g.fillText('Calamba, Laguna, Philippines', 512, 252);
+
+        g.font = '18px Georgia, serif';
+        g.fillStyle = '#3b2412';
+        g.fillText('Francisco Mercado (1818–1898) & Teodora Alonso (1827–1911)', 512, 326);
+
+        g.font = '16px Georgia, serif';
+        g.fillStyle = '#5c3e26';
+        g.fillText('Archivo Histórico de Calamba', 512, 362);
+
+        return new THREE.CanvasTexture(c);
+      },
+
+      // Ground-Floor "Ilaw kang sa langit" Escalera Mural
+      escaleraMural() {
+        const c = this.makeCanvas(256, 340);
+        const g = c.getContext('2d');
+        const grad = g.createLinearGradient(0, 0, 0, 340);
+        grad.addColorStop(0, '#f2d388');
+        grad.addColorStop(0.5, '#c98a3e');
+        grad.addColorStop(1, '#3b2412');
+        g.fillStyle = grad;
+        g.fillRect(0, 0, 256, 340);
+
+        g.fillStyle = '#fff9e6';
+        g.beginPath();
+        g.arc(128, 120, 42, 0, Math.PI * 2);
+        g.fill();
+
+        g.fillStyle = '#2b1b10';
+        g.font = 'italic bold 16px Georgia, serif';
+        g.textAlign = 'center';
+        g.fillText('"Ilaw kang sa langit', 128, 250);
+        g.fillText('nagbibigay-buhay"', 128, 272);
+        g.font = '12px Georgia, serif';
+        g.fillText('— José Rizal', 128, 298);
+        return new THREE.CanvasTexture(c);
+      },
+
+      // Garden Grass & Fallen Dry Leaves Texture
+      gardenGround() {
+        const c = this.makeCanvas(512, 512);
+        const g = c.getContext('2d');
+        g.fillStyle = '#3d612b';
+        g.fillRect(0, 0, 512, 512);
+
+        for (let i = 0; i < 4200; i++) {
+          g.fillStyle = Math.random() > 0.5 ? '#2f4d20' : '#4e7838';
+          g.fillRect(Math.random() * 512, Math.random() * 512, 3, 5);
+        }
+        for (let i = 0; i < 160; i++) {
+          g.fillStyle = Math.random() > 0.5 ? '#8f5b28' : '#b37a36';
+          g.beginPath();
+          g.ellipse(Math.random() * 512, Math.random() * 512, 4, 2, Math.random() * Math.PI, 0, Math.PI * 2);
+          g.fill();
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(14, 14);
+        return tex;
+      },
+
+      // Nipa Thatch Roof Texture
+      nipaThatch() {
+        const c = this.makeCanvas(256, 256);
+        const g = c.getContext('2d');
+        g.fillStyle = '#8c6d3f';
+        g.fillRect(0, 0, 256, 256);
+
+        for (let y = 0; y < 256; y += 6) {
+          g.strokeStyle = y % 12 === 0 ? '#5e4624' : '#ab8954';
+          g.lineWidth = 2;
+          g.beginPath();
+          for (let x = 0; x < 256; x += 8) {
+            g.moveTo(x, y);
+            g.lineTo(x + 2, y + 6);
+          }
+          g.stroke();
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(4, 4);
+        return tex;
+      },
+
+      // Framed Oil Portrait Canvas for Interior Walls
+      wallPortrait(variant = 0) {
+        const c = this.makeCanvas(256, 320);
+        const g = c.getContext('2d');
+        g.fillStyle = '#9c6d24';
+        g.fillRect(0, 0, 256, 320);
+        g.strokeStyle = '#e0b354';
+        g.lineWidth = 6;
+        g.strokeRect(8, 8, 240, 304);
+
+        const bg = g.createRadialGradient(128, 125, 10, 128, 150, 150);
+        bg.addColorStop(0, '#4f3722');
+        bg.addColorStop(1, '#1c120a');
+        g.fillStyle = bg;
+        g.fillRect(18, 18, 220, 284);
+
+        g.fillStyle = '#140d08';
+        g.beginPath();
+        g.ellipse(128, 265, 74, 58, 0, Math.PI, 0);
+        g.fill();
+
+        if (variant % 2 === 0) {
+          g.fillStyle = '#efe6d5';
+          g.beginPath();
+          g.moveTo(112, 205);
+          g.lineTo(128, 235);
+          g.lineTo(144, 205);
+          g.closePath();
+          g.fill();
+        } else {
+          g.fillStyle = '#e8dcc5';
+          g.beginPath();
+          g.moveTo(78, 232);
+          g.lineTo(128, 258);
+          g.lineTo(178, 232);
+          g.lineTo(155, 205);
+          g.lineTo(101, 205);
+          g.closePath();
+          g.fill();
+        }
+
+        g.fillStyle = '#c99b72';
+        g.beginPath();
+        g.ellipse(128, 148, 34, 44, 0, 0, Math.PI * 2);
+        g.fill();
+
+        g.fillStyle = '#1b130e';
+        g.beginPath();
+        g.arc(128, 134, 37, Math.PI, 0);
+        g.fill();
+
+        return new THREE.CanvasTexture(c);
+      },
+
+      // Vintage Sepia Photograph Illustration Renderer (for Book & Person Modals)
+      drawVintagePhoto(canvasEl, artType) {
+        const w = canvasEl.width;
+        const h = canvasEl.height;
+        const g = canvasEl.getContext('2d');
+
+        const bg = g.createRadialGradient(w * 0.5, h * 0.45, 20, w * 0.5, h * 0.5, w * 0.72);
+        bg.addColorStop(0, '#e8d5b5');
+        bg.addColorStop(0.65, '#bfa177');
+        bg.addColorStop(1, '#735636');
+        g.fillStyle = bg;
+        g.fillRect(0, 0, w, h);
+
+        g.save();
+        if (artType.startsWith('portrait_')) {
+          g.fillStyle = 'rgba(72, 50, 30, 0.25)';
+          g.fillRect(20, 18, w - 40, h - 36);
+
+          const drawPerson = (cx, cy, scale, isFemale, hasMustache) => {
+            g.save();
+            g.translate(cx, cy);
+            g.scale(scale, scale);
+
+            g.fillStyle = isFemale ? '#4a3423' : '#2e1f14';
+            g.beginPath();
+            g.ellipse(0, 92, 68, 52, 0, Math.PI, 0);
+            g.fill();
+
+            if (isFemale) {
+              g.fillStyle = '#f2e6cf';
+              g.beginPath();
+              g.moveTo(-54, 62);
+              g.lineTo(0, 88);
+              g.lineTo(54, 62);
+              g.lineTo(32, 36);
+              g.lineTo(-32, 36);
+              g.closePath();
+              g.fill();
+            } else {
+              g.fillStyle = '#f5ebd8';
+              g.beginPath();
+              g.moveTo(-16, 40);
+              g.lineTo(16, 40);
+              g.lineTo(10, 90);
+              g.lineTo(-10, 90);
+              g.closePath();
+              g.fill();
+              g.fillStyle = '#2b1b10';
+              g.fillRect(-3, 44, 6, 36);
+            }
+
+            g.fillStyle = '#cfa97e';
+            g.beginPath();
+            g.ellipse(0, 0, 28, 36, 0, 0, Math.PI * 2);
+            g.fill();
+
+            g.fillStyle = '#26180e';
+            g.beginPath();
+            if (isFemale) {
+              g.arc(0, -10, 31, Math.PI * 0.92, Math.PI * 0.08);
+              g.arc(0, -38, 12, 0, Math.PI * 2);
+            } else {
+              g.arc(0, -10, 30, Math.PI, 0);
+            }
+            g.fill();
+
+            g.fillStyle = '#2b1b10';
+            g.beginPath();
+            g.arc(-10, -4, 2.4, 0, Math.PI * 2);
+            g.arc(10, -4, 2.4, 0, Math.PI * 2);
+            g.fill();
+
+            if (hasMustache) {
+              g.beginPath();
+              g.ellipse(0, 12, 11, 3, 0, 0, Math.PI * 2);
+              g.fill();
+            } else {
+              g.strokeStyle = '#5c3c24';
+              g.lineWidth = 1.6;
+              g.beginPath();
+              g.moveTo(-7, 14);
+              g.quadraticCurveTo(0, 17, 7, 14);
+              g.stroke();
+            }
+            g.restore();
+          };
+
+          if (artType === 'portrait_francisco') {
+            drawPerson(w * 0.5, h * 0.44, 1.05, false, false);
+          } else if (artType === 'portrait_teodora') {
+            drawPerson(w * 0.5, h * 0.44, 1.05, true, false);
+          } else if (artType === 'portrait_young_rizal') {
+            drawPerson(w * 0.5, h * 0.46, 0.95, false, false);
+          } else if (artType === 'portrait_europe_rizal') {
+            drawPerson(w * 0.5, h * 0.44, 1.05, false, true);
+          } else {
+            drawPerson(w * 0.25, h * 0.48, 0.72, true, false);
+            drawPerson(w * 0.5, h * 0.44, 0.82, false, true);
+            drawPerson(w * 0.75, h * 0.48, 0.72, true, false);
+          }
+        } else if (artType === 'view_facade') {
+          g.fillStyle = '#6e5233';
+          g.fillRect(0, h * 0.75, w, h * 0.25);
+          g.fillStyle = '#8a6c49';
+          g.fillRect(55, h * 0.48, w - 110, h * 0.27);
+          g.fillStyle = '#5d7a64';
+          g.fillRect(48, h * 0.28, w - 96, h * 0.20);
+          g.fillStyle = '#592818';
+          g.beginPath();
+          g.moveTo(35, h * 0.28);
+          g.lineTo(w * 0.5, h * 0.11);
+          g.lineTo(w - 35, h * 0.28);
+          g.closePath();
+          g.fill();
+          g.fillStyle = '#f2e3c6';
+          for (let i = 0; i < 5; i++) {
+            g.fillRect(68 + i * 56, h * 0.31, 40, 32);
+          }
+        } else if (artType === 'view_bahay_kubo') {
+          g.fillStyle = '#63492c';
+          g.fillRect(0, h * 0.74, w, h * 0.26);
+          g.strokeStyle = '#3b2514';
+          g.lineWidth = 5;
+          g.beginPath();
+          g.moveTo(115, h * 0.56); g.lineTo(115, h * 0.76);
+          g.moveTo(w - 115, h * 0.56); g.lineTo(w - 115, h * 0.76);
+          g.stroke();
+          g.fillStyle = '#a68353';
+          g.fillRect(105, h * 0.40, w - 210, h * 0.17);
+          g.fillStyle = '#4a3119';
+          g.beginPath();
+          g.moveTo(85, h * 0.41);
+          g.lineTo(w * 0.5, h * 0.16);
+          g.lineTo(w - 85, h * 0.41);
+          g.closePath();
+          g.fill();
+        } else if (artType === 'view_azotea' || artType === 'view_makiling') {
+          g.fillStyle = 'rgba(74, 51, 29, 0.55)';
+          g.beginPath();
+          g.moveTo(0, h * 0.68);
+          g.lineTo(w * 0.28, h * 0.34);
+          g.lineTo(w * 0.46, h * 0.46);
+          g.lineTo(w * 0.66, h * 0.28);
+          g.lineTo(w, h * 0.68);
+          g.closePath();
+          g.fill();
+          if (artType === 'view_azotea') {
+            g.fillStyle = '#5c4128';
+            g.fillRect(20, h * 0.62, w - 40, 12);
+            g.fillRect(20, h * 0.82, w - 40, 16);
+            for (let x = 36; x < w - 36; x += 26) {
+              g.fillRect(x, h * 0.62, 10, h * 0.20);
+            }
+          } else {
+            g.fillStyle = '#3d2714';
+            g.fillRect(w * 0.22, h * 0.36, 44, h * 0.42);
+            g.beginPath();
+            g.arc(w * 0.22 + 22, h * 0.36, 22, Math.PI, 0);
+            g.fill();
+          }
+        } else if (artType === 'relic_noli') {
+          g.fillStyle = '#e6d3b1';
+          g.fillRect(w * 0.25, 22, w * 0.5, h - 44);
+          g.strokeStyle = '#3b2412';
+          g.lineWidth = 3;
+          g.strokeRect(w * 0.25, 22, w * 0.5, h - 44);
+          g.fillStyle = '#2e1b0e';
+          g.font = 'bold 20px Georgia, serif';
+          g.textAlign = 'center';
+          g.fillText('NOLI ME', w * 0.5, h * 0.44);
+          g.fillText('TÁNGERE', w * 0.5, h * 0.54);
+          g.font = 'italic 12px Georgia, serif';
+          g.fillText('José Rizal • Berlin, 1887', w * 0.5, h * 0.78);
+        } else if (artType === 'relic_lamp') {
+          g.fillStyle = '#4f351c';
+          g.beginPath();
+          g.ellipse(w * 0.5, h * 0.68, 48, 30, 0, 0, Math.PI * 2);
+          g.fill();
+          g.fillRect(w * 0.5 - 12, h * 0.44, 24, 26);
+          const flame = g.createRadialGradient(w * 0.5, h * 0.34, 2, w * 0.5, h * 0.34, 38);
+          flame.addColorStop(0, '#fff9e6');
+          flame.addColorStop(0.5, 'rgba(235,180,80,0.65)');
+          flame.addColorStop(1, 'rgba(235,180,80,0)');
+          g.fillStyle = flame;
+          g.beginPath();
+          g.arc(w * 0.5, h * 0.34, 38, 0, Math.PI * 2);
+          g.fill();
+        } else {
+          g.strokeStyle = '#3d2714';
+          g.lineWidth = 2.5;
+          g.strokeRect(w * 0.22, 28, w * 0.56, h - 56);
+          g.beginPath();
+          g.arc(w * 0.5, h * 0.42, 26, 0, Math.PI * 2);
+          g.moveTo(w * 0.5, h * 0.52);
+          g.lineTo(w * 0.5, h * 0.78);
+          g.stroke();
+        }
+        g.restore();
+
+        for (let i = 0; i < 550; i++) {
+          g.fillStyle = Math.random() > 0.5 ? 'rgba(43,27,16,0.12)' : 'rgba(255,248,232,0.14)';
+          g.fillRect(Math.random() * w, Math.random() * h, 1.5, 1.5);
+        }
+      }
+    };
+
+    // ---------------------------------------------------------------------------
+    // 4. WEB AUDIO AMBIENT CALAMBA SOUNDSCAPE (NO EXTERNAL SOUND URLS)
+    // ---------------------------------------------------------------------------
+    const AmbientAudio = {
+      ctx: null,
+      enabled: false,
+      timer: null,
+
+      toggle() {
+        if (this.enabled) {
+          this.stop();
+        } else {
+          this.start();
+        }
+      },
+
+      start() {
+        try {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            this.ctx = new AudioCtx();
+          }
+          if (this.ctx.state === 'suspended') {
+            this.ctx.resume();
+          }
+          this.enabled = true;
+          document.getElementById('audioIconOff').classList.add('hidden');
+          document.getElementById('audioIconOn').classList.remove('hidden');
+          document.getElementById('audioBtnLabel').textContent = 'Sound: On';
+
+          const notes = [261.63, 329.63, 392.00, 493.88, 523.25, 392.00, 329.63];
+          let step = 0;
+          const playPluck = () => {
+            if (!this.enabled || !this.ctx) return;
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(notes[step % notes.length], now);
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.exponentialRampToValueAtTime(0.028, now + 0.08);
+            gain.gain.exponentialRampToValueAtTime(0.0008, now + 2.4);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 2.5);
+            step++;
+          };
+
+          playPluck();
+          this.timer = setInterval(playPluck, 2400);
+        } catch (err) {
+          console.warn('Web Audio unavailable:', err);
+        }
+      },
+
+      stop() {
+        this.enabled = false;
+        if (this.timer) clearInterval(this.timer);
+        document.getElementById('audioIconOff').classList.remove('hidden');
+        document.getElementById('audioIconOn').classList.add('hidden');
+        document.getElementById('audioBtnLabel').textContent = 'Sound: Off';
+      }
+    };
+
+    // ---------------------------------------------------------------------------
+    // 5. THREE.JS WORLD STATE & WAYPOINTS
+    // ---------------------------------------------------------------------------
+    const world = {
+      scene: null,
+      camera: null,
+      renderer: null,
+      clock: new THREE.Clock(),
+      interactables: [],
+      glowingBooks: [],
+      plaqueGems: [],
+      personLabels: [],
+      wallBoxes: [],
+      punkahFan: null,
+      muralMat: null,
+      activeModal: null,
+      currentBookKey: 'familyTree',
+      currentAlbumPage: 0,
+      selectedMemberId: 'jose',
+      currentPersonModalId: 'teodora',
+      hoveredInteractable: null
+    };
+
+    function loadFixedFamilyTreeImage() {
+      const plaqueImg = document.getElementById('plaqueImage');
+      if (plaqueImg) {
+        plaqueImg.src = FIXED_FAMILY_TREE_IMAGE;
+      }
+      if (!world.muralMat) return;
+      const img = new Image();
+      img.onload = () => {
+        const loadedTex = new THREE.Texture(img);
+        loadedTex.encoding = THREE.sRGBEncoding;
+        loadedTex.minFilter = THREE.LinearFilter;
+        loadedTex.magFilter = THREE.LinearFilter;
+        loadedTex.generateMipmaps = false;
+        loadedTex.needsUpdate = true;
+        world.muralMat.map = loadedTex;
+        world.muralMat.needsUpdate = true;
+      };
+      img.src = FIXED_FAMILY_TREE_IMAGE;
+    }
+
+    const player = {
+      pos: new THREE.Vector3(0, 0, 16.5),
+      velY: 0,
+      isGrounded: true,
+      yaw: 0,
+      pitch: 0,
+      eyeHeight: 1.66,
+      radius: 0.38,
+      bobTimer: 0,
+      keys: {
+        forward: false,
+        backward: false,
+        left: false,
+        right: false,
+        turnLeft: false,
+        turnRight: false,
+        sprint: false
+      },
+      joy: { x: 0, y: 0 },
+      dragLook: { active: false, lastX: 0, lastY: 0, moved: false }
+    };
+
+    const ROOM_WAYPOINTS = {
+      courtyard:    { x: 0,    y: 0,   z: 16.5, yaw: 0 },
+      bahaykubo:    { x: -6.0, y: 0,   z: 15.8, yaw: 0.8 },
+      welltower:    { x: 7.4,  y: 0,   z: -9.5, yaw: 1.1 },
+      zaguan:       { x: 0,    y: 0,   z: 4.5,  yaw: 0 },
+      gf_gallery:   { x: 4.6,  y: 0,   z: -1.8, yaw: -1.2 },
+      antesala:     { x: 5.65, y: 4.2, z: 3.85, yaw: 0 },
+      sala:         { x: -3.6, y: 4.2, z: 3.4,  yaw: 0.45 },
+      comedor:      { x: -2.2, y: 4.2, z: -3.8, yaw: 1.3 },
+      cocina:       { x: -3.4, y: 4.2, z: -8.3, yaw: 1.55 },
+      girls_room:   { x: 0.7,  y: 4.2, z: -3.4, yaw: -1.45 },
+      boys_room:    { x: 1.5,  y: 4.2, z: -6.1, yaw: -0.9 },
+      parents_room: { x: 3.3,  y: 4.2, z: -5.0, yaw: -1.35 },
+      azotea:       { x: 0.8,  y: 4.2, z: -8.5, yaw: -0.35 }
+    };
+
+    // ---------------------------------------------------------------------------
+    // 6. BUILD ULTRA-FAITHFUL RIZAL SHRINE ARCHITECTURE & FURNISHINGS
+    // ---------------------------------------------------------------------------
+    function initThreeWorld() {
+      const canvas = document.getElementById('worldCanvas');
+      world.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+      world.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      world.renderer.setSize(window.innerWidth, window.innerHeight);
+      world.renderer.shadowMap.enabled = true;
+      world.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      world.renderer.outputEncoding = THREE.sRGBEncoding;
+
+      world.scene = new THREE.Scene();
+      world.scene.background = new THREE.Color('#cce0eb');
+      world.scene.fog = new THREE.FogExp2('#cce0eb', 0.0095);
+
+      world.camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 190);
+      world.camera.rotation.order = 'YXZ';
+
+      setupLighting();
+      buildRizalShrineArchitecture();
+      buildAll13FamilyMembers();
+      populateFamilyDirectory();
+    }
+
+    function setupLighting() {
+      const hemi = new THREE.HemisphereLight('#fff8eb', '#4d3b28', 0.92);
+      world.scene.add(hemi);
+
+      const sun = new THREE.DirectionalLight('#ffe8bd', 1.15);
+      sun.position.set(18, 30, 22);
+      sun.castShadow = true;
+      sun.shadow.mapSize.width = 1024;
+      sun.shadow.mapSize.height = 1024;
+      sun.shadow.camera.near = 2;
+      sun.shadow.camera.far = 80;
+      const d = 26;
+      sun.shadow.camera.left = -d;
+      sun.shadow.camera.right = d;
+      sun.shadow.camera.top = d;
+      sun.shadow.camera.bottom = -d;
+      world.scene.add(sun);
+
+      const addWarmLight = (x, y, z, intensity = 0.88, dist = 12) => {
+        const pt = new THREE.PointLight('#ffca7a', intensity, dist, 1.55);
+        pt.position.set(x, y, z);
+        world.scene.add(pt);
+        return pt;
+      };
+
+      addWarmLight(0, 3.3, 2.2, 0.85, 13);
+      addWarmLight(5.2, 3.2, -2.5, 0.82, 12);
+      addWarmLight(-4.6, 7.1, 3.2, 1.05, 14);
+      addWarmLight(5.5, 6.2, 2.2, 1.25, 13);
+      addWarmLight(-4.8, 7.1, -4.1, 0.95, 12);
+      addWarmLight(5.4, 7.0, -5.2, 0.85, 12);
+      addWarmLight(-5.0, 6.8, -8.5, 0.8, 10);
+    }
+
+    function addWallBox(minX, maxX, minZ, maxZ, minY = 0, maxY = 8.5) {
+      world.wallBoxes.push({ minX, maxX, minZ, maxZ, minY, maxY });
+    }
+
+    function buildRizalShrineArchitecture() {
+      const texAdobe = TextureFactory.mossyAdobeStone();
+      texAdobe.repeat.set(4, 2);
+      const texMintClapboard = TextureFactory.mintVerticalClapboard();
+      texMintClapboard.repeat.set(3, 1);
+      const texCapiz = TextureFactory.capizWindowWithTransom();
+      const texCreamWall = TextureFactory.creamVerticalPlankWall();
+      texCreamWall.repeat.set(3, 1);
+      const texBlueCeiling = TextureFactory.skyBlueCeiling();
+      const texBaldosa = TextureFactory.redBaldosaTile();
+      const texNarra = TextureFactory.narraWood('#4f2912', '#2e1608', 8);
+      texNarra.repeat.set(4, 4);
+      const texNarraDark = TextureFactory.narraWood('#32190a', '#1c0d04', 6);
+      const texRoof = TextureFactory.clayTileRoof();
+      const texBooks = TextureFactory.bookshelf();
+      const texChina = TextureFactory.chinaCabinet();
+      const texGrass = TextureFactory.gardenGround();
+      const texNipa = TextureFactory.nipaThatch();
+
+      const matAdobe = new THREE.MeshStandardMaterial({ map: texAdobe, roughness: 0.9 });
+      const matMintClapboard = new THREE.MeshStandardMaterial({ map: texMintClapboard, roughness: 0.65 });
+      const matCapiz = new THREE.MeshStandardMaterial({
+        map: texCapiz,
+        emissive: new THREE.Color('#ffdf9e'),
+        emissiveIntensity: 0.34,
+        roughness: 0.35
+      });
+      const matCreamWall = new THREE.MeshStandardMaterial({ map: texCreamWall, roughness: 0.78 });
+      const matBlueCeiling = new THREE.MeshStandardMaterial({ map: texBlueCeiling, roughness: 0.72 });
+      const matBaldosa = new THREE.MeshStandardMaterial({ map: texBaldosa, roughness: 0.65 });
+      const matNarra = new THREE.MeshStandardMaterial({ map: texNarra, roughness: 0.45, metalness: 0.04 });
+      const matNarraDark = new THREE.MeshStandardMaterial({ map: texNarraDark, roughness: 0.5 });
+      const matRoof = new THREE.MeshStandardMaterial({ map: texRoof, roughness: 0.85 });
+      const matBooks = new THREE.MeshStandardMaterial({ map: texBooks, roughness: 0.7 });
+      const matChina = new THREE.MeshStandardMaterial({ map: texChina, roughness: 0.65 });
+      const matNipa = new THREE.MeshStandardMaterial({ map: texNipa, roughness: 0.95 });
+      const matTerracotta = new THREE.MeshStandardMaterial({ color: '#a34429', roughness: 0.72 });
+      const matWhitePlaster = new THREE.MeshStandardMaterial({ color: '#f3ede0', roughness: 0.82 });
+
+      // -----------------------------------------------------------------------
+      // A. GROUNDS, MOUNT MAKILING, WALKWAYS, BAHAY KUBO & PEPE-USMAN MONUMENT
+      // -----------------------------------------------------------------------
+      const groundMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(115, 115),
+        new THREE.MeshStandardMaterial({ map: texGrass, roughness: 0.95 })
+      );
+      groundMesh.rotation.x = -Math.PI / 2;
+      groundMesh.receiveShadow = true;
+      world.scene.add(groundMesh);
+
+      const makilingMat = new THREE.MeshStandardMaterial({ color: '#58785e', roughness: 0.95 });
+      const peak1 = new THREE.Mesh(new THREE.ConeGeometry(30, 19, 7), makilingMat);
+      peak1.position.set(-28, 9.0, -54);
+      world.scene.add(peak1);
+      const peak2 = new THREE.Mesh(new THREE.ConeGeometry(24, 15, 7), makilingMat);
+      peak2.position.set(-7, 7.0, -57);
+      world.scene.add(peak2);
+
+      const addPath = (x, z, w, d) => {
+        const p = new THREE.Mesh(new THREE.BoxGeometry(w, 0.06, d), matAdobe);
+        p.position.set(x, 0.03, z);
+        p.receiveShadow = true;
+        world.scene.add(p);
+      };
+      addPath(0, 14.2, 3.8, 14.5);
+      addPath(-4.5, 14.2, 9.5, 2.4);
+      addPath(5.5, 13.5, 11.0, 2.2);
+      addPath(10.4, 2.0, 2.4, 25.0);
+
+      const addPerimeterWall = (x, z, w, d) => {
+        const wall = new THREE.Mesh(new THREE.BoxGeometry(w, 2.5, d), matAdobe);
+        wall.position.set(x, 1.25, z);
+        world.scene.add(wall);
+        addWallBox(x - w * 0.5 - 0.1, x + w * 0.5 + 0.1, z - d * 0.5 - 0.1, z + d * 0.5 + 0.1, 0, 3.0);
+      };
+      addPerimeterWall(0, -18.0, 38, 0.6);
+      addPerimeterWall(0, 21.5, 38, 0.6);
+      addPerimeterWall(-19, 1.8, 0.6, 39.5);
+      addPerimeterWall(19, 1.8, 0.6, 39.5);
+
+      const addTropicalTree = (x, z, scale = 1) => {
+        const group = new THREE.Group();
+        const trunk = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.24 * scale, 0.36 * scale, 3.6 * scale, 8),
+          matNarraDark
+        );
+        trunk.position.y = 1.8 * scale;
+        trunk.castShadow = true;
+        group.add(trunk);
+
+        const foliageMat = new THREE.MeshStandardMaterial({ color: '#2e5923', roughness: 0.85 });
+        const crown1 = new THREE.Mesh(new THREE.DodecahedronGeometry(2.0 * scale, 1), foliageMat);
+        crown1.position.set(0, 4.2 * scale, 0);
+        crown1.castShadow = true;
+        group.add(crown1);
+
+        const crown2 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.4 * scale, 1), foliageMat);
+        crown2.position.set(0.9 * scale, 3.7 * scale, 0.6 * scale);
+        group.add(crown2);
+
+        group.position.set(x, 0, z);
+        world.scene.add(group);
+        addWallBox(x - 0.45, x + 0.45, z - 0.45, z + 0.45, 0, 4);
+      };
+
+      addTropicalTree(-13.2, 17.0, 1.25);
+      addTropicalTree(8.2, 15.2, 1.2);
+      addTropicalTree(13.4, 13.8, 1.15);
+      addTropicalTree(13.6, 2.5, 1.3);
+      addTropicalTree(-13.5, -4.0, 1.2);
+      addTropicalTree(13.5, -12.5, 1.15);
+
+      const leafMat = new THREE.MeshStandardMaterial({ color: '#9c6228', roughness: 0.9 });
+      for (let i = 0; i < 34; i++) {
+        const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.015, 0.09), leafMat);
+        leaf.position.set(
+          5.6 + (Math.random() - 0.5) * 2.2,
+          0.02,
+          12.1 + (Math.random() - 0.5) * 2.2
+        );
+        leaf.rotation.y = Math.random() * Math.PI;
+        world.scene.add(leaf);
+      }
+
+      buildBahayKubo(-9.2, 13.2, matNarraDark, matNipa);
+      buildBronzePepeUsmanMonument(-4.5, 11.4, matAdobe);
+
+      // -----------------------------------------------------------------------
+      // B. GROUND FLOOR PIEDRA DE ADOBE WALLS, PORTÓN, BRONZE PLAQUES & GALLERIES
+      // -----------------------------------------------------------------------
+      const zaguanFloor = new THREE.Mesh(new THREE.BoxGeometry(16, 0.12, 14), matBaldosa);
+      zaguanFloor.position.set(0, 0.06, 0);
+      zaguanFloor.receiveShadow = true;
+      world.scene.add(zaguanFloor);
+
+      const gfFrontL = new THREE.Mesh(new THREE.BoxGeometry(5.8, 4.2, 0.68), matAdobe);
+      gfFrontL.position.set(-5.1, 2.1, 7);
+      world.scene.add(gfFrontL);
+      addWallBox(-8.2, -2.2, 6.65, 7.35, 0, 4.2);
+
+      const gfFrontR = new THREE.Mesh(new THREE.BoxGeometry(5.8, 4.2, 0.68), matAdobe);
+      gfFrontR.position.set(5.1, 2.1, 7);
+      world.scene.add(gfFrontR);
+      addWallBox(2.2, 8.2, 6.65, 7.35, 0, 4.2);
+
+      const gfFrontTop = new THREE.Mesh(new THREE.BoxGeometry(4.4, 1.1, 0.68), matAdobe);
+      gfFrontTop.position.set(0, 3.65, 7);
+      world.scene.add(gfFrontTop);
+
+      [-2.15, 2.15].forEach((dx, idx) => {
+        const doorLeaf = new THREE.Mesh(new THREE.BoxGeometry(0.14, 3.05, 1.35), matNarraDark);
+        doorLeaf.position.set(dx, 1.55, 6.35);
+        doorLeaf.rotation.y = idx === 0 ? 0.18 : -0.18;
+        world.scene.add(doorLeaf);
+      });
+
+      [-5.1, 5.1].forEach((wx) => {
+        const winBox = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.7, 0.72), matNarraDark);
+        winBox.position.set(wx, 2.1, 7.0);
+        world.scene.add(winBox);
+      });
+
+      const bronzeMat = new THREE.MeshStandardMaterial({ color: '#7a5828', metalness: 0.78, roughness: 0.3 });
+      const plaqueLeft = new THREE.Mesh(new THREE.BoxGeometry(0.85, 1.15, 0.08), bronzeMat);
+      plaqueLeft.position.set(-2.9, 1.85, 7.36);
+      world.scene.add(plaqueLeft);
+      registerPlaque(
+        -2.9, 1.85, 7.45,
+        'National Historical Institute Marker',
+        'Museo ni José Rizal — Calamba, Laguna',
+        'On this site stood the ancestral house of the Mercado-Rizal family where Dr. José Protacio Rizal was born on June 19, 1861.\n\nReconstructed in 1949–1950 under the supervision of National Artist Juan Nakpil using period materials and family blueprints.'
+      );
+
+      const gfBack = new THREE.Mesh(new THREE.BoxGeometry(16.6, 4.2, 0.68), matAdobe);
+      gfBack.position.set(0, 2.1, -7);
+      world.scene.add(gfBack);
+      addWallBox(-8.3, 8.3, -7.35, -6.65, 0, 4.2);
+
+      const gfWest = new THREE.Mesh(new THREE.BoxGeometry(0.68, 4.2, 14.6), matAdobe);
+      gfWest.position.set(-8, 2.1, 0);
+      world.scene.add(gfWest);
+      addWallBox(-8.35, -7.65, -7.3, 7.3, 0, 4.2);
+
+      const gfEast = new THREE.Mesh(new THREE.BoxGeometry(0.68, 4.2, 14.6), matAdobe);
+      gfEast.position.set(8, 2.1, 0);
+      world.scene.add(gfEast);
+      addWallBox(7.65, 8.35, -7.3, 7.3, 0, 4.2);
+
+      buildGroundFloorGalleries(matWhitePlaster, matNarra, matNarraDark, matAdobe);
+
+      // -----------------------------------------------------------------------
+      // C. GRAND DARK-NARRA ESCALERA (INTERIOR STAIRCASE)
+      // -----------------------------------------------------------------------
+      const numSteps = 16;
+      const stairStartZ = -0.5;
+      const stairEndZ = -5.5;
+      const totalRise = 4.2;
+      const stepDepth = Math.abs(stairEndZ - stairStartZ) / numSteps;
+      const stepHeight = totalRise / numSteps;
+
+      for (let i = 0; i < numSteps; i++) {
+        const sy = (i + 0.5) * stepHeight;
+        const sz = stairStartZ - (i + 0.5) * stepDepth;
+        const stepMesh = new THREE.Mesh(new THREE.BoxGeometry(2.4, stepHeight, stepDepth + 0.04), matNarra);
+        stepMesh.position.set(0, sy, sz);
+        stepMesh.castShadow = true;
+        stepMesh.receiveShadow = true;
+        world.scene.add(stepMesh);
+      }
+
+      [-1.15, 1.15].forEach((rx) => {
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.9, 6.6), matNarraDark);
+        rail.position.set(rx, 2.55, -3.0);
+        rail.rotation.x = Math.atan2(totalRise, Math.abs(stairEndZ - stairStartZ));
+        world.scene.add(rail);
+      });
+
+      const escaleraMural = new THREE.Mesh(
+        new THREE.BoxGeometry(0.08, 1.9, 1.45),
+        new THREE.MeshStandardMaterial({ map: TextureFactory.escaleraMural(), roughness: 0.6 })
+      );
+      escaleraMural.position.set(-1.32, 2.5, -2.2);
+      world.scene.add(escaleraMural);
+
+      // -----------------------------------------------------------------------
+      // D. SECOND FLOOR NARRA DECK (Y = 4.2m) WITH STAIRWELL OPENING
+      // -----------------------------------------------------------------------
+      const addFloorSlab = (minX, maxX, minZ, maxZ) => {
+        const w = maxX - minX;
+        const d = maxZ - minZ;
+        const slab = new THREE.Mesh(new THREE.BoxGeometry(w, 0.24, d), matNarra);
+        slab.position.set((minX + maxX) * 0.5, 4.08, (minZ + maxZ) * 0.5);
+        slab.receiveShadow = true;
+        world.scene.add(slab);
+      };
+
+      addFloorSlab(-8.1, -1.35, -7.1, 7.1);
+      addFloorSlab(1.35, 8.1, -7.1, 7.1);
+      addFloorSlab(-1.35, 1.35, -0.3, 7.1);
+      addFloorSlab(-1.35, 1.35, -7.1, -5.7);
+
+      const buildRailing = (x, z, w, d) => {
+        const topBar = new THREE.Mesh(new THREE.BoxGeometry(w, 0.1, d), matNarraDark);
+        topBar.position.set(x, 5.1, z);
+        world.scene.add(topBar);
+        const botBar = new THREE.Mesh(new THREE.BoxGeometry(w, 0.1, d), matNarraDark);
+        botBar.position.set(x, 4.3, z);
+        world.scene.add(botBar);
+        addWallBox(x - w * 0.5 - 0.1, x + w * 0.5 + 0.1, z - d * 0.5 - 0.1, z + d * 0.5 + 0.1, 4.2, 6.0);
+      };
+      buildRailing(-1.35, -3.0, 0.12, 5.4);
+      buildRailing(1.35, -3.0, 0.12, 5.4);
+      buildRailing(0, -0.3, 2.7, 0.12);
+
+      // -----------------------------------------------------------------------
+      // E. SECOND FLOOR: PASTEL MINT CLAPBOARD EXTERIOR, CREAM PLANK INTERIOR,
+      //    SKY-BLUE CEILING, CONTINUOUS CAPIZ VENTANAS & CUPOLA TEJA ROOF
+      // -----------------------------------------------------------------------
+      const sfFrontExt = new THREE.Mesh(new THREE.BoxGeometry(16.5, 3.9, 0.18), matMintClapboard);
+      sfFrontExt.position.set(0, 6.15, 7.12);
+      world.scene.add(sfFrontExt);
+
+      const sfFrontInt = new THREE.Mesh(new THREE.BoxGeometry(16.2, 3.9, 0.18), matCreamWall);
+      sfFrontInt.position.set(0, 6.15, 6.94);
+      world.scene.add(sfFrontInt);
+      addWallBox(-8.2, 8.2, 6.75, 7.25, 4.2, 8.2);
+
+      [-5.4, -1.8, 1.8, 5.4].forEach((wx) => {
+        const win = new THREE.Mesh(new THREE.BoxGeometry(2.7, 3.05, 0.44), matCapiz);
+        win.position.set(wx, 5.9, 7.03);
+        world.scene.add(win);
+      });
+
+      const sfWestExt = new THREE.Mesh(new THREE.BoxGeometry(0.18, 3.9, 14.5), matMintClapboard);
+      sfWestExt.position.set(-8.12, 6.15, 0);
+      world.scene.add(sfWestExt);
+
+      const sfWestInt = new THREE.Mesh(new THREE.BoxGeometry(0.18, 3.9, 14.2), matCreamWall);
+      sfWestInt.position.set(-7.94, 6.15, 0);
+      world.scene.add(sfWestInt);
+      addWallBox(-8.25, -7.75, -7.2, 7.2, 4.2, 8.2);
+
+      [-4.2, 0, 4.2].forEach((wz) => {
+        const win = new THREE.Mesh(new THREE.BoxGeometry(0.44, 3.05, 2.7), matCapiz);
+        win.position.set(-8.03, 5.9, wz);
+        world.scene.add(win);
+      });
+
+      const sfEastExt = new THREE.Mesh(new THREE.BoxGeometry(0.18, 3.9, 14.5), matMintClapboard);
+      sfEastExt.position.set(8.12, 6.15, 0);
+      world.scene.add(sfEastExt);
+
+      const sfEastInt = new THREE.Mesh(new THREE.BoxGeometry(0.18, 3.9, 14.2), matCreamWall);
+      sfEastInt.position.set(7.94, 6.15, 0);
+      world.scene.add(sfEastInt);
+      addWallBox(7.75, 8.25, -7.2, 7.2, 4.2, 8.2);
+
+      [-4.2, 0, 4.2].forEach((wz) => {
+        const win = new THREE.Mesh(new THREE.BoxGeometry(0.44, 3.05, 2.7), matCapiz);
+        win.position.set(8.03, 5.9, wz);
+        world.scene.add(win);
+      });
+
+      const sfBackL1 = new THREE.Mesh(new THREE.BoxGeometry(2.4, 3.9, 0.35), matCreamWall);
+      sfBackL1.position.set(-6.8, 6.15, -7);
+      world.scene.add(sfBackL1);
+      addWallBox(-8.2, -5.6, -7.25, -6.75, 4.2, 8.2);
+
+      const sfBackL2 = new THREE.Mesh(new THREE.BoxGeometry(2.8, 3.9, 0.35), matCreamWall);
+      sfBackL2.position.set(-2.6, 6.15, -7);
+      world.scene.add(sfBackL2);
+      addWallBox(-4.0, -1.2, -7.25, -6.75, 4.2, 8.2);
+
+      const sfBackR = new THREE.Mesh(new THREE.BoxGeometry(6.8, 3.9, 0.35), matCreamWall);
+      sfBackR.position.set(4.6, 6.15, -7);
+      world.scene.add(sfBackR);
+      addWallBox(1.2, 8.2, -7.25, -6.75, 4.2, 8.2);
+
+      const partWest = new THREE.Mesh(new THREE.BoxGeometry(4.2, 3.9, 0.24), matCreamWall);
+      partWest.position.set(-5.9, 6.15, -1.0);
+      world.scene.add(partWest);
+      addWallBox(-8.0, -3.8, -1.18, -0.82, 4.2, 8.0);
+
+      const partEast = new THREE.Mesh(new THREE.BoxGeometry(4.2, 3.9, 0.24), matCreamWall);
+      partEast.position.set(5.9, 6.15, -1.4);
+      world.scene.add(partEast);
+      addWallBox(3.8, 8.0, -1.58, -1.22, 4.2, 8.0);
+
+      const partGirlsBoys = new THREE.Mesh(new THREE.BoxGeometry(2.6, 3.9, 0.22), matCreamWall);
+      partGirlsBoys.position.set(3.2, 6.15, -4.6);
+      world.scene.add(partGirlsBoys);
+      addWallBox(1.9, 4.5, -4.75, -4.45, 4.2, 8.0);
+
+      const partMaster = new THREE.Mesh(new THREE.BoxGeometry(0.22, 3.9, 3.4), matCreamWall);
+      partMaster.position.set(4.5, 6.15, -5.3);
+      world.scene.add(partMaster);
+      addWallBox(4.35, 4.65, -7.0, -3.6, 4.2, 8.0);
+
+      const ceiling = new THREE.Mesh(new THREE.BoxGeometry(17.6, 0.25, 15.6), matBlueCeiling);
+      ceiling.position.set(0, 8.1, 0);
+      world.scene.add(ceiling);
+
+      const roofCone = new THREE.Mesh(new THREE.ConeGeometry(13.2, 3.8, 4), matRoof);
+      roofCone.position.set(0, 10.05, 0);
+      roofCone.rotation.y = Math.PI / 4;
+      world.scene.add(roofCone);
+
+      const cupolaBase = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.9, 1.5), matWhitePlaster);
+      cupolaBase.position.set(0, 12.1, 0);
+      world.scene.add(cupolaBase);
+      const cupolaRoof = new THREE.Mesh(new THREE.ConeGeometry(1.25, 0.85, 4), matRoof);
+      cupolaRoof.position.set(0, 12.95, 0);
+      cupolaRoof.rotation.y = Math.PI / 4;
+      world.scene.add(cupolaRoof);
+
+      // -----------------------------------------------------------------------
+      // F. LA AZOTEA (TERRACOTTA BRICK FLOOR, BALUSTERS, PALIKURAN) &
+      //    TALL SQUARE STONE WELL TOWER (BALON) & EXTERIOR STONE STAIRCASE
+      // -----------------------------------------------------------------------
+      const azoteaDeck = new THREE.Mesh(new THREE.BoxGeometry(8.8, 0.28, 4.6), matBaldosa);
+      azoteaDeck.position.set(2.15, 4.06, -9.3);
+      azoteaDeck.receiveShadow = true;
+      world.scene.add(azoteaDeck);
+
+      const cocinaDeck = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.28, 4.6), matNarra);
+      cocinaDeck.position.set(-5.0, 4.06, -9.3);
+      cocinaDeck.receiveShadow = true;
+      world.scene.add(cocinaDeck);
+
+      const cocWest = new THREE.Mesh(new THREE.BoxGeometry(0.28, 3.6, 4.6), matMintClapboard);
+      cocWest.position.set(-7.7, 6.0, -9.3);
+      world.scene.add(cocWest);
+      addWallBox(-7.9, -7.5, -11.6, -7.0, 4.2, 8.0);
+
+      const cocNorth = new THREE.Mesh(new THREE.BoxGeometry(5.6, 3.6, 0.28), matMintClapboard);
+      cocNorth.position.set(-5.0, 6.0, -11.5);
+      world.scene.add(cocNorth);
+      addWallBox(-7.8, -2.2, -11.7, -11.3, 4.2, 8.0);
+
+      const cocRoof = new THREE.Mesh(new THREE.BoxGeometry(6.0, 0.22, 5.0), matRoof);
+      cocRoof.position.set(-5.0, 7.85, -9.3);
+      world.scene.add(cocRoof);
+
+      const buildAzoteaBalustrade = (x, z, w, d) => {
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(w, 0.95, d), matWhitePlaster);
+        rail.position.set(x, 4.68, z);
+        world.scene.add(rail);
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(w + 0.08, 0.1, d + 0.08), matTerracotta);
+        cap.position.set(x, 5.18, z);
+        world.scene.add(cap);
+        addWallBox(x - w * 0.5 - 0.1, x + w * 0.5 + 0.1, z - d * 0.5 - 0.1, z + d * 0.5 + 0.1, 4.2, 6.0);
+      };
+      buildAzoteaBalustrade(-1.2, -11.5, 2.0, 0.35);
+      buildAzoteaBalustrade(4.0, -11.5, 5.0, 0.35);
+      buildAzoteaBalustrade(6.5, -9.3, 0.35, 4.6);
+
+      buildExteriorStoneStaircase(0.6, -11.5, matAdobe, matTerracotta);
+      buildStoneWellTower(8.4, -9.6, matAdobe, matNarraDark, matTerracotta);
+      buildAzoteaPalikuranAndJars(5.3, -10.3, matMintClapboard, matTerracotta);
+
+      // -----------------------------------------------------------------------
+      // G. SECOND-FLOOR INTERIOR FURNISHINGS (ALL 7 ROOMS FROM THE VIDEO TOUR)
+      // -----------------------------------------------------------------------
+      buildGrandSala(matNarra, matNarraDark, matWhitePlaster);
+      buildAntesalaAndBiblioteca(matNarra, matNarraDark, matBooks, matWhitePlaster);
+      buildComedorAndCocina(matNarra, matNarraDark, matChina, matAdobe);
+      buildThreeBedrooms(matNarra, matNarraDark, matWhitePlaster);
+    }
+
+    function registerPlaque(x, y, z, category, title, body, isFamilyTreePhoto = false) {
+      const gemMat = new THREE.MeshStandardMaterial({
+        color: '#f5b942',
+        emissive: new THREE.Color('#d99b26'),
+        emissiveIntensity: 0.55,
+        roughness: 0.25,
+        metalness: 0.6
+      });
+      const gemMesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), gemMat);
+      gemMesh.position.set(x, y, z);
+      world.scene.add(gemMesh);
+      world.plaqueGems.push({ mesh: gemMesh, baseY: y, phase: Math.random() * Math.PI * 2 });
+
+      const hitBox = new THREE.Mesh(
+        new THREE.SphereGeometry(0.65, 8, 8),
+        new THREE.MeshBasicMaterial({ visible: false })
+      );
+      hitBox.position.set(x, y, z);
+      hitBox.userData = {
+        type: 'plaque',
+        title,
+        subtitle: `${category} • Click or Press [E] to Inspect`,
+        plaqueData: { category, title, body, isFamilyTreePhoto }
+      };
+      world.interactables.push(hitBox);
+      world.scene.add(hitBox);
+    }
+
+    function buildExteriorStoneStaircase(x, zTop, matAdobe, matTerracotta) {
+      const steps = 16;
+      const run = 4.4;
+      const rise = 4.2;
+      const stepD = run / steps;
+      const stepH = rise / steps;
+
+      for (let i = 0; i < steps; i++) {
+        const sy = (i + 0.5) * stepH;
+        const sz = (zTop - run) + (i + 0.5) * stepD;
+        const step = new THREE.Mesh(new THREE.BoxGeometry(1.6, stepH, stepD + 0.04), matAdobe);
+        step.position.set(x, sy, sz);
+        step.castShadow = true;
+        step.receiveShadow = true;
+        world.scene.add(step);
+      }
+
+      const slopeAngle = Math.atan2(rise, run);
+      const slopeLen = Math.hypot(rise, run);
+      [-0.85, 0.85].forEach((offsetX) => {
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.85, slopeLen), matTerracotta);
+        rail.position.set(x + offsetX, rise * 0.5 + 0.42, zTop - run * 0.5);
+        rail.rotation.x = -slopeAngle;
+        world.scene.add(rail);
+      });
+
+      addWallBox(x - 0.98, x - 0.72, zTop - run, zTop, 0, 5.2);
+      addWallBox(x + 0.72, x + 0.98, zTop - run, zTop, 0, 5.2);
+    }
+
+    function buildStoneWellTower(x, z, matAdobe, matWood, matTerracotta) {
+      const group = new THREE.Group();
+      group.position.set(x, 0, z);
+
+      const backW = new THREE.Mesh(new THREE.BoxGeometry(2.6, 5.6, 0.35), matAdobe);
+      backW.position.set(0, 2.8, -1.15);
+      group.add(backW);
+
+      const frontW = new THREE.Mesh(new THREE.BoxGeometry(2.6, 5.6, 0.35), matAdobe);
+      frontW.position.set(0, 2.8, 1.15);
+      group.add(frontW);
+
+      const westW = new THREE.Mesh(new THREE.BoxGeometry(0.35, 5.6, 2.6), matAdobe);
+      westW.position.set(-1.15, 2.8, 0);
+      group.add(westW);
+
+      const eastTop = new THREE.Mesh(new THREE.BoxGeometry(0.35, 2.8, 2.6), matAdobe);
+      eastTop.position.set(1.15, 4.2, 0);
+      group.add(eastTop);
+
+      const towerRoof = new THREE.Mesh(new THREE.ConeGeometry(2.15, 1.45, 4), matTerracotta);
+      towerRoof.position.set(0, 6.3, 0);
+      towerRoof.rotation.y = Math.PI / 4;
+      group.add(towerRoof);
+
+      const wellCurb = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.74, 0.92, 18, 1, true), matAdobe);
+      wellCurb.position.set(0, 0.46, 0);
+      group.add(wellCurb);
+
+      const waterDisk = new THREE.Mesh(
+        new THREE.CircleGeometry(0.64, 18),
+        new THREE.MeshStandardMaterial({ color: '#1b3b44', roughness: 0.2, metalness: 0.5 })
+      );
+      waterDisk.rotation.x = -Math.PI / 2;
+      waterDisk.position.set(0, 0.55, 0);
+      group.add(waterDisk);
+
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 1.6), matWood);
+      beam.position.set(0, 1.9, 0);
+      group.add(beam);
+
+      world.scene.add(group);
+      addWallBox(x - 1.35, x + 1.0, z - 1.35, z + 1.35, 0, 5.6);
+
+      registerPlaque(
+        x + 1.45, 1.45, z,
+        'Original Surviving Structure',
+        'The Stone Well Tower (Balon / Pozo)',
+        'This tall piedra de adobe tower houses the original circular stone well (balon) that supplied fresh water to the Mercado-Rizal household—and is the only original masonry structure on the grounds that survived World War II intact.'
+      );
+    }
+
+    function buildAzoteaPalikuranAndJars(x, z, matMintClapboard, matTerracotta) {
+      const group = new THREE.Group();
+      group.position.set(x, 4.2, z);
+
+      const booth = new THREE.Mesh(new THREE.BoxGeometry(1.75, 2.55, 1.75), matMintClapboard);
+      booth.position.set(0, 1.28, 0);
+      group.add(booth);
+
+      const boothRoof = new THREE.Mesh(new THREE.ConeGeometry(1.45, 0.85, 4), matTerracotta);
+      boothRoof.position.set(0, 2.95, 0);
+      boothRoof.rotation.y = Math.PI / 4;
+      group.add(boothRoof);
+
+      [[-1.35, 0.3], [-1.75, -0.25]].forEach(([jx, jz]) => {
+        const jar = new THREE.Mesh(new THREE.SphereGeometry(0.32, 14, 12), matTerracotta);
+        jar.scale.set(0.95, 1.25, 0.95);
+        jar.position.set(jx, 0.38, jz);
+        group.add(jar);
+      });
+
+      world.scene.add(group);
+      addWallBox(x - 0.95, x + 0.95, z - 0.95, z + 0.95, 4.2, 7.0);
+
+      registerPlaque(
+        x - 1.55, 5.4, z + 0.65,
+        'Second Floor • Rear Terrace',
+        'La Azotea & Tapayan Rainwater Jars',
+        'On moonlit nights on this terracotta-tiled azotea, Doña Teodora gathered her children after supper to recite poetry and tell folk stories—including the unforgettable Parable of the Moth that shaped young José Rizal’s destiny.'
+      );
+    }
+
+    function buildGrandSala(matNarra, matNarraDark, matWhitePlaster) {
+      const rug = new THREE.Mesh(
+        new THREE.BoxGeometry(4.6, 0.02, 5.4),
+        new THREE.MeshStandardMaterial({ color: '#7a2e22', roughness: 0.9 })
+      );
+      rug.position.set(-4.6, 4.21, 3.2);
+      world.scene.add(rug);
+
+      const clothMat = new THREE.MeshStandardMaterial({ color: '#f2ead8', roughness: 0.75 });
+      const bronzeMat = new THREE.MeshStandardMaterial({ color: '#3c3428', metalness: 0.78, roughness: 0.3 });
+
+      [[-5.5, 2.0, true], [-4.2, 4.8, false]].forEach(([tx, tz, hasBust]) => {
+        const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.32, 0.74, 12), matNarraDark);
+        ped.position.set(tx, 4.57, tz);
+        world.scene.add(ped);
+
+        const top = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.68, 0.06, 20), clothMat);
+        top.position.set(tx, 4.96, tz);
+        world.scene.add(top);
+
+        if (hasBust) {
+          const bustBase = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.14, 0.22), matNarraDark);
+          bustBase.position.set(tx, 5.06, tz);
+          world.scene.add(bustBase);
+          const bustHead = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 12), bronzeMat);
+          bustHead.position.set(tx, 5.24, tz);
+          world.scene.add(bustHead);
+        }
+        addWallBox(tx - 0.65, tx + 0.65, tz - 0.65, tz + 0.65, 4.2, 5.3);
+      });
+
+      const satChair = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.26, 0.44, 12), matNarraDark);
+      satChair.position.set(-5.5, 4.42, 5.4);
+      world.scene.add(satChair);
+
+      const pianoBody = new THREE.Mesh(new THREE.BoxGeometry(1.55, 1.28, 0.62), matNarraDark);
+      pianoBody.position.set(-6.1, 4.84, -0.52);
+      world.scene.add(pianoBody);
+      const pianoKeys = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.08, 0.24), matWhitePlaster);
+      pianoKeys.position.set(-6.1, 4.92, -0.15);
+      world.scene.add(pianoKeys);
+      addWallBox(-6.9, -5.3, -0.88, -0.05, 4.2, 5.6);
+
+      [-5.2, -4.2].forEach((px, i) => {
+        const frame = new THREE.Mesh(
+          new THREE.BoxGeometry(0.75, 0.95, 0.06),
+          new THREE.MeshStandardMaterial({ map: TextureFactory.wallPortrait(i), roughness: 0.5 })
+        );
+        frame.position.set(px, 6.2, -0.85);
+        world.scene.add(frame);
+      });
+
+      const chain = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.9, 6), bronzeMat);
+      chain.position.set(-4.6, 7.6, 3.2);
+      world.scene.add(chain);
+      const globe = new THREE.Mesh(
+        new THREE.SphereGeometry(0.24, 14, 12),
+        new THREE.MeshStandardMaterial({ color: '#fff6db', emissive: '#ffcf70', emissiveIntensity: 0.7 })
+      );
+      globe.position.set(-4.6, 7.05, 3.2);
+      world.scene.add(globe);
+
+      registerPlaque(
+        -3.6, 5.5, 2.0,
+        'Second Floor • Main Parlor',
+        'The Grand Sala',
+        'The formal receiving hall of Casa Mercado, cooled by cross-breezes through wide Capiz shell windows and lower balustered ventanillas. Here the family welcomed guests from Manila and Biñan with music, poetry, and lively conversation.'
+      );
+    }
+
+    function buildAntesalaAndBiblioteca(matNarra, matNarraDark, matBooks, matWhitePlaster) {
+      const addEstante = (x, z, w, d) => {
+        const shelf = new THREE.Mesh(new THREE.BoxGeometry(w, 2.55, d), matBooks);
+        shelf.position.set(x, 5.48, z);
+        world.scene.add(shelf);
+        addWallBox(x - w * 0.5 - 0.05, x + w * 0.5 + 0.05, z - d * 0.5 - 0.05, z + d * 0.5 + 0.05, 4.2, 6.8);
+      };
+      addEstante(7.55, 0.5, 0.55, 2.1);
+      addEstante(7.55, 3.5, 0.55, 2.1);
+      addEstante(5.5, -1.05, 2.2, 0.52);
+
+      const globeStand = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.22, 0.95, 10), matNarraDark);
+      globeStand.position.set(3.2, 4.68, 0.2);
+      world.scene.add(globeStand);
+      const globeSphere = new THREE.Mesh(
+        new THREE.SphereGeometry(0.26, 16, 14),
+        new THREE.MeshStandardMaterial({ color: '#4c7a8c', roughness: 0.45 })
+      );
+      globeSphere.position.set(3.2, 5.32, 0.2);
+      world.scene.add(globeSphere);
+
+      const pepeChair = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.26, 0.44, 12), matNarraDark);
+      pepeChair.position.set(5.65, 4.42, 1.65);
+      world.scene.add(pepeChair);
+
+      const tableTop = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.1, 1.25), matNarra);
+      tableTop.position.set(5.65, 4.96, 2.65);
+      tableTop.castShadow = true;
+      tableTop.receiveShadow = true;
+      world.scene.add(tableTop);
+
+      [[-1.08, -0.48], [1.08, -0.48], [-1.08, 0.48], [1.08, 0.48]].forEach(([lx, lz]) => {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.045, 0.72, 10), matNarraDark);
+        leg.position.set(5.65 + lx, 4.56, 2.65 + lz);
+        world.scene.add(leg);
+      });
+      addWallBox(4.38, 6.92, 2.0, 3.3, 4.2, 5.1);
+
+      const lampBase = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.14, 0.18, 0.42, 12),
+        new THREE.MeshStandardMaterial({ color: '#c89228', metalness: 0.8, roughness: 0.25 })
+      );
+      lampBase.position.set(5.65, 5.22, 2.42);
+      world.scene.add(lampBase);
+
+      const lampShade = new THREE.Mesh(
+        new THREE.ConeGeometry(0.24, 0.22, 14),
+        new THREE.MeshStandardMaterial({ color: '#2b6e4e', emissive: '#3fa373', emissiveIntensity: 0.45 })
+      );
+      lampShade.position.set(5.65, 5.48, 2.42);
+      world.scene.add(lampShade);
+
+      const tableBooks = [
+        {
+          key: 'familyTree',
+          x: 4.82,
+          z: 2.82,
+          rotY: 0.12,
+          color: '#7a1c16',
+          title: 'Tomo I: Genealogía de la Familia Mercado-Rizal',
+          subtitle: 'Exclusive Family Tree & Lineage Ledger • Click or [E] to Open'
+        },
+        {
+          key: 'albumFamily',
+          x: 5.36,
+          z: 2.92,
+          rotY: -0.05,
+          color: '#175248',
+          title: 'Tomo II: Retratos de la Familia Rizal',
+          subtitle: 'Exclusive Archival Family Portraits • Click or [E] to Open'
+        },
+        {
+          key: 'albumHouse',
+          x: 5.94,
+          z: 2.92,
+          rotY: 0.06,
+          color: '#9c5a18',
+          title: 'Tomo III: Recuerdos de Calamba',
+          subtitle: 'Exclusive Ancestral House Photographs • Click or [E] to Open'
+        },
+        {
+          key: 'albumRelics',
+          x: 6.48,
+          z: 2.82,
+          rotY: -0.14,
+          color: '#1c3661',
+          title: 'Tomo IV: Obras y Reliquias de José Rizal',
+          subtitle: 'Exclusive Novels, Sculpture & Relics • Click or [E] to Open'
+        }
+      ];
+
+      tableBooks.forEach((b, idx) => {
+        const bookMat = new THREE.MeshStandardMaterial({
+          color: b.color,
+          emissive: new THREE.Color('#e09f3e'),
+          emissiveIntensity: 0.25,
+          roughness: 0.48
+        });
+        const bookMesh = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.065, 0.48), bookMat);
+        bookMesh.position.set(b.x, 5.045, b.z);
+        bookMesh.rotation.y = b.rotY;
+        bookMesh.userData = {
+          type: 'book',
+          bookKey: b.key,
+          title: b.title,
+          subtitle: b.subtitle
+        };
+        world.scene.add(bookMesh);
+        world.interactables.push(bookMesh);
+        world.glowingBooks.push({ mesh: bookMesh, phase: idx * 1.4 });
+      });
+
+      registerPlaque(
+        4.15, 5.45, 2.2,
+        'Second Floor • Library & Study',
+        'La Biblioteca de Don Francisco',
+        'Don Francisco Mercado assembled one of the largest private libraries in Laguna—over 1,000 volumes in Spanish, Latin, and French. Young José spent hours at this mahogany reading table devouring world histories, poetry, and natural sciences.'
+      );
+    }
+
+    function buildComedorAndCocina(matNarra, matNarraDark, matChina, matAdobe) {
+      const dTable = new THREE.Mesh(new THREE.BoxGeometry(1.38, 0.1, 3.4), matNarra);
+      dTable.position.set(-4.8, 4.96, -4.1);
+      world.scene.add(dTable);
+
+      const runner = new THREE.Mesh(
+        new THREE.BoxGeometry(0.54, 0.015, 3.44),
+        new THREE.MeshStandardMaterial({ color: '#f7f2e7', roughness: 0.8 })
+      );
+      runner.position.set(-4.8, 5.02, -4.1);
+      world.scene.add(runner);
+      addWallBox(-5.55, -4.05, -5.85, -2.35, 4.2, 5.1);
+
+      [-5.3, -4.1, -2.9].forEach((cz) => {
+        [-5.75, -3.85].forEach((cx) => {
+          const ch = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.46, 0.42), matNarraDark);
+          ch.position.set(cx, 4.43, cz);
+          world.scene.add(ch);
+        });
+      });
+
+      const punkahPivot = new THREE.Group();
+      punkahPivot.position.set(-4.8, 7.85, -4.1);
+      const fanBoard = new THREE.Mesh(
+        new THREE.BoxGeometry(0.12, 0.68, 2.6),
+        new THREE.MeshStandardMaterial({ color: '#e6d5b3', roughness: 0.85 })
+      );
+      fanBoard.position.y = -0.55;
+      punkahPivot.add(fanBoard);
+      world.scene.add(punkahPivot);
+      world.punkahFan = punkahPivot;
+
+      const china1 = new THREE.Mesh(new THREE.BoxGeometry(0.52, 2.35, 1.85), matChina);
+      china1.position.set(-7.55, 5.38, -4.1);
+      world.scene.add(china1);
+      addWallBox(-7.85, -7.25, -5.05, -3.15, 4.2, 6.6);
+
+      registerPlaque(
+        -3.8, 5.45, -2.3,
+        'Second Floor • Dining Hall',
+        'El Comedor & The Punkah Fan',
+        'Meals in Casa Mercado were lively gatherings of parents and eleven children. Suspended above the narra table is a traditional pull-cord punkah ceiling fan used to circulate cool air and keep flies away during dinner.'
+      );
+
+      const kalanBase = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.88, 2.4), matAdobe);
+      kalanBase.position.set(-6.85, 4.64, -8.8);
+      world.scene.add(kalanBase);
+      addWallBox(-7.45, -6.25, -10.05, -7.55, 4.2, 5.2);
+
+      const clayMat = new THREE.MeshStandardMaterial({ color: '#8c3b20', roughness: 0.72 });
+      [-9.3, -8.3].forEach((pz) => {
+        const pot = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 10), clayMat);
+        pot.position.set(-6.85, 5.22, pz);
+        world.scene.add(pot);
+      });
+
+      const prepTable = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.82, 1.7), matNarra);
+      prepTable.position.set(-4.4, 4.61, -9.2);
+      world.scene.add(prepTable);
+      addWallBox(-5.0, -3.8, -10.1, -8.3, 4.2, 5.1);
+
+      registerPlaque(
+        -5.8, 5.45, -7.6,
+        'Second Floor • Kitchen',
+        'La Cocina & Kalan Hearth',
+        'Here Doña Teodora and her daughters prepared classic Laguna dishes—sinigang, adobo, tinola, and thick hot tsokolate frothed with a wooden batirol over a wood-fired clay kalan stove.'
+      );
+    }
+
+    function buildThreeBedrooms(matNarra, matNarraDark, matWhitePlaster) {
+      const linenMat = new THREE.MeshStandardMaterial({ color: '#f7f3ea', roughness: 0.82 });
+
+      const buildFourPosterBed = (x, z, w, d) => {
+        const frame = new THREE.Mesh(new THREE.BoxGeometry(w, 0.42, d), matNarraDark);
+        frame.position.set(x, 4.45, z);
+        world.scene.add(frame);
+
+        const mattress = new THREE.Mesh(new THREE.BoxGeometry(w - 0.14, 0.16, d - 0.14), linenMat);
+        mattress.position.set(x, 4.72, z);
+        world.scene.add(mattress);
+
+        [[-w * 0.46, -d * 0.46], [w * 0.46, -d * 0.46], [-w * 0.46, d * 0.46], [w * 0.46, d * 0.46]].forEach(([px, pz]) => {
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.065, 2.25, 10), matNarraDark);
+          post.position.set(x + px, 5.32, z + pz);
+          world.scene.add(post);
+        });
+        addWallBox(x - w * 0.5, x + w * 0.5, z - d * 0.5, z + d * 0.5, 4.2, 5.2);
+      };
+
+      buildFourPosterBed(3.2, -2.6, 1.45, 1.95);
+
+      buildFourPosterBed(3.1, -5.85, 1.45, 1.95);
+      registerPlaque(
+        2.1, 5.35, -5.85,
+        'Second Floor • Boys’ Quarters',
+        'Kuwarto ng mga Lalaki (Pepe & Paciano)',
+        'Shared by Paciano and young José Rizal. Before leaving for Manila to study at the Ateneo Municipal, Pepe kept his sketchbooks, clay sculptures, and school texts in a wooden baúl chest beside this carved salomonica canopy bed.'
+      );
+
+      buildFourPosterBed(6.4, -3.5, 1.85, 2.15);
+
+      const urnaBody = new THREE.Mesh(new THREE.BoxGeometry(0.45, 1.65, 1.05), matNarraDark);
+      urnaBody.position.set(4.85, 5.15, -5.3);
+      world.scene.add(urnaBody);
+      const urnaGold = new THREE.Mesh(
+        new THREE.BoxGeometry(0.08, 0.95, 0.68),
+        new THREE.MeshStandardMaterial({ color: '#d99b26', emissive: '#9c6814', emissiveIntensity: 0.35 })
+      );
+      urnaGold.position.set(5.06, 5.32, -5.3);
+      world.scene.add(urnaGold);
+      addWallBox(4.65, 5.15, -5.88, -4.72, 4.2, 6.2);
+
+      registerPlaque(
+        5.35, 5.45, -3.5,
+        'Sacred Birthplace • June 19, 1861',
+        'Kuwarto ng mga Magulang & The Urna Altar',
+        'In this master bedroom on the night of Wednesday, June 19, 1861, Doña Teodora Alonso gave birth to José Protacio Rizal. Each evening at dusk, the entire household knelt before the gothic-arched wooden urna altar to pray the Angelus and the Rosary.'
+      );
+    }
+
+    function buildBahayKubo(x, z, matWood, matNipa) {
+      const group = new THREE.Group();
+      group.position.set(x, 0, z);
+
+      [[-1.3, -1.3], [1.3, -1.3], [-1.3, 1.3], [1.3, 1.3]].forEach(([px, pz]) => {
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 2.5, 8), matWood);
+        post.position.set(px, 1.25, pz);
+        group.add(post);
+      });
+
+      const floor = new THREE.Mesh(new THREE.BoxGeometry(2.9, 0.12, 2.9), matWood);
+      floor.position.set(0, 1.15, 0);
+      group.add(floor);
+
+      const wallBack = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.35, 0.08), matNipa);
+      wallBack.position.set(0, 1.85, -1.35);
+      group.add(wallBack);
+
+      const wallLeft = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.35, 2.8), matNipa);
+      wallLeft.position.set(-1.35, 1.85, 0);
+      group.add(wallLeft);
+
+      const wallRight = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.35, 2.8), matNipa);
+      wallRight.position.set(1.35, 1.85, 0);
+      group.add(wallRight);
+
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(2.45, 1.65, 4), matNipa);
+      roof.position.set(0, 3.3, 0);
+      roof.rotation.y = Math.PI / 4;
+      roof.castShadow = true;
+      group.add(roof);
+
+      world.scene.add(group);
+      addWallBox(x - 1.5, x + 1.5, z - 1.5, z + 1.5, 0, 3.6);
+
+      registerPlaque(
+        x + 1.85, 1.45, z + 0.8,
+        'Garden Replica • Childhood Playhouse',
+        'Young Pepe’s Bahay Kubo (Nipa Hut)',
+        'In the shade of the fruit trees behind Casa Mercado, Don Francisco built a small nipa-and-bamboo playhouse where young José and his little sister Concepción ("Concha") played, sketched birds, and molded clay figurines.'
+      );
+    }
+
+    function buildBronzePepeUsmanMonument(x, z, matAdobe) {
+      const group = new THREE.Group();
+      group.position.set(x, 0, z);
+
+      const base = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.45, 1.35), matAdobe);
+      base.position.set(0, 0.22, 0);
+      group.add(base);
+
+      const bronzeMat = new THREE.MeshStandardMaterial({ color: '#3b2e1e', metalness: 0.78, roughness: 0.32 });
+
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 0.78, 10), bronzeMat);
+      body.position.set(-0.22, 0.84, 0);
+      group.add(body);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 12), bronzeMat);
+      head.position.set(-0.22, 1.36, 0);
+      group.add(head);
+
+      const dogBody = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.26, 0.22), bronzeMat);
+      dogBody.position.set(0.28, 0.64, 0.05);
+      group.add(dogBody);
+      const dogHead = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 10), bronzeMat);
+      dogHead.position.set(0.48, 0.82, 0.05);
+      group.add(dogHead);
+
+      world.scene.add(group);
+      addWallBox(x - 0.9, x + 0.9, z - 0.75, z + 0.75, 0, 1.8);
+
+      registerPlaque(
+        x, 1.65, z + 0.85,
+        'Courtyard Bronze Sculpture',
+        'Young José Rizal & His Dog Usman',
+        'A beloved bronze monument in the Rizal Shrine garden depicting young Pepe walking alongside his loyal black dog Usman across the fields and hills of Calamba.'
+      );
+    }
+
+    function buildGroundFloorGalleries(matWhitePlaster, matNarra, matNarraDark, matAdobe) {
+      const divLeft = new THREE.Mesh(new THREE.BoxGeometry(0.35, 4.1, 7.6), matWhitePlaster);
+      divLeft.position.set(-2.35, 2.05, -1.6);
+      world.scene.add(divLeft);
+      addWallBox(-2.55, -2.15, -5.4, 2.2, 0, 4.1);
+
+      const divRight = new THREE.Mesh(new THREE.BoxGeometry(0.35, 4.1, 7.6), matWhitePlaster);
+      divRight.position.set(2.35, 2.05, -1.6);
+      world.scene.add(divRight);
+      addWallBox(2.15, 2.55, -5.4, 2.2, 0, 4.1);
+
+      const carriageGroup = new THREE.Group();
+      carriageGroup.position.set(-4.6, 0, 2.3);
+
+      const cab = new THREE.Mesh(
+        new THREE.BoxGeometry(1.45, 1.25, 1.65),
+        new THREE.MeshStandardMaterial({ color: '#1b1817', roughness: 0.35, metalness: 0.25 })
+      );
+      cab.position.set(0, 1.25, 0);
+      carriageGroup.add(cab);
+
+      const canopy = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.14, 1.85), matNarraDark);
+      canopy.position.set(0, 1.92, 0);
+      carriageGroup.add(canopy);
+
+      [-0.86, 0.86].forEach((wx) => {
+        const wheel = new THREE.Mesh(
+          new THREE.TorusGeometry(0.62, 0.055, 8, 20),
+          matNarraDark
+        );
+        wheel.rotation.y = Math.PI / 2;
+        wheel.position.set(wx, 0.64, 0);
+        carriageGroup.add(wheel);
+      });
+
+      world.scene.add(carriageGroup);
+      addWallBox(-5.6, -3.6, 1.3, 3.3, 0, 2.2);
+
+      registerPlaque(
+        -3.5, 1.45, 3.6,
+        'Ground Floor • Zaguan Exhibit',
+        'El Karwahe / Quiles (Family Carriage)',
+        'In the 19th century, only a handful of prominent families in Calamba owned a horse-drawn carriage. The Mercado-Rizal family used their karwahe for journeys to Biñan, church feast days, and welcoming visitors.'
+      );
+
+      const grinderBase = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.45, 0.55, 16), matAdobe);
+      grinderBase.position.set(4.2, 0.28, 4.6);
+      world.scene.add(grinderBase);
+      const grinderTop = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.32, 16), matAdobe);
+      grinderTop.position.set(4.2, 0.72, 4.6);
+      world.scene.add(grinderTop);
+
+      const lusong = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.28, 0.65, 12), matNarraDark);
+      lusong.position.set(5.3, 0.33, 4.6);
+      world.scene.add(lusong);
+      addWallBox(3.7, 5.8, 4.1, 5.1, 0, 1.2);
+
+      const muralTex = TextureFactory.talaangkananMural();
+      world.muralMat = new THREE.MeshStandardMaterial({
+        map: muralTex,
+        roughness: 0.42
+      });
+      loadFixedFamilyTreeImage();
+
+      const outerFrame = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.18, 3.68), matNarraDark);
+      outerFrame.position.set(7.63, 2.15, -2.0);
+      world.scene.add(outerFrame);
+
+      const picturePlane = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.92, 3.42), world.muralMat);
+      picturePlane.position.set(7.56, 2.15, -2.0);
+      picturePlane.userData = {
+        type: 'plaque',
+        title: 'The Rizal Mercado Family Tree (Calamba, Laguna)',
+        subtitle: 'Click or Press [E] to Inspect Full Archival Photograph',
+        plaqueData: {
+          category: 'Ground-Floor Heritage Gallery • Archival Family Tree',
+          title: 'The Rizal Mercado Family Tree (Calamba, Laguna)',
+          isFamilyTreePhoto: true,
+          body: 'Archival family tree photograph of the Mercado-Rizal family of Calamba, Laguna.\n\nAt the crown are Don Francisco Mercado (1818–1898) and Doña Teodora Alonso (1827–1911), married in 1848, branching into their eleven children: Saturnina, Paciano, Narcisa, Olimpia, Lucia, María, Dr. José Rizal, Concepción (who died at age three before a photograph could be taken), Josefa, Trinidad, and Soledad.'
+        }
+      };
+      world.interactables.push(picturePlane);
+      world.scene.add(picturePlane);
+
+      registerPlaque(
+        7.35, 1.05, -2.0,
+        'Ground-Floor Heritage Gallery',
+        'The Rizal Mercado Family Tree (Calamba, Laguna)',
+        'Archival family tree photograph of the Mercado-Rizal family of Calamba, Laguna.\n\nAt the crown are Don Francisco Mercado (1818–1898) and Doña Teodora Alonso (1827–1911), married in 1848, branching into their eleven children: Saturnina, Paciano, Narcisa, Olimpia, Lucia, María, Dr. José Rizal, Concepción (who died at age three before a photograph could be taken), Josefa, Trinidad, and Soledad.',
+        true
+      );
+    }
+
+    // ---------------------------------------------------------------------------
+    // 7. BUILD ALL 13 FROZEN MERCADO-RIZAL FAMILY MEMBERS & PROXIMITY LABELS
+    // ---------------------------------------------------------------------------
+    function buildAll13FamilyMembers() {
+      const labelsLayer = document.getElementById('floatingLabelsLayer');
+      labelsLayer.innerHTML = '';
+
+      HOUSEHOLD_MEMBERS.forEach((member) => {
+        const group = new THREE.Group();
+        group.position.set(member.pos.x, member.pos.y, member.pos.z);
+        group.rotation.y = member.rotY || 0;
+
+        const scale = member.isChild ? 0.76 : 1.0;
+        const isSeated = member.pose === 'reading_seated' || member.pose === 'embroidering';
+        const seatOffset = isSeated ? -0.28 : 0;
+
+        const skinMat = new THREE.MeshStandardMaterial({ color: '#d4a373', roughness: 0.65 });
+        const hairMat = new THREE.MeshStandardMaterial({ color: '#1b1410', roughness: 0.8 });
+        const topMat = new THREE.MeshStandardMaterial({ color: member.attireColor || '#efe6d2', roughness: 0.72 });
+        const lowerMat = new THREE.MeshStandardMaterial({
+          color: member.isFemale ? (member.tapisColor || '#2b1a24') : (member.trouserColor || '#261e1a'),
+          roughness: 0.78
+        });
+
+        if (member.isFemale) {
+          const skirt = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.18 * scale, 0.34 * scale, 0.86 * scale, 14),
+            lowerMat
+          );
+          skirt.position.y = (0.43 * scale) + seatOffset * 0.4;
+          skirt.castShadow = true;
+          group.add(skirt);
+        } else {
+          [-0.09 * scale, 0.09 * scale].forEach((lx) => {
+            const leg = new THREE.Mesh(
+              new THREE.CylinderGeometry(0.065 * scale, 0.055 * scale, 0.82 * scale, 10),
+              lowerMat
+            );
+            leg.position.set(lx, (0.41 * scale) + seatOffset * 0.4, 0);
+            leg.castShadow = true;
+            group.add(leg);
+          });
+        }
+
+        const torsoY = (1.06 * scale) + seatOffset;
+        const torso = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.15 * scale, 0.17 * scale, 0.48 * scale, 12),
+          topMat
+        );
+        torso.position.y = torsoY;
+        torso.castShadow = true;
+        group.add(torso);
+
+        if (member.isFemale) {
+          const panuelo = new THREE.Mesh(
+            new THREE.ConeGeometry(0.24 * scale, 0.22 * scale, 4),
+            new THREE.MeshStandardMaterial({ color: '#f7efe0', roughness: 0.75 })
+          );
+          panuelo.position.set(0, torsoY + 0.16 * scale, 0);
+          panuelo.rotation.x = Math.PI;
+          panuelo.rotation.y = Math.PI / 4;
+          group.add(panuelo);
+        }
+
+        const headY = (1.44 * scale) + seatOffset;
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.125 * scale, 14, 14), skinMat);
+        head.position.y = headY;
+        head.castShadow = true;
+        group.add(head);
+
+        const hair = new THREE.Mesh(
+          new THREE.SphereGeometry(0.132 * scale, 14, 12, 0, Math.PI * 2, 0, Math.PI * 0.58),
+          hairMat
+        );
+        hair.position.set(0, headY + 0.01 * scale, -0.01 * scale);
+        group.add(hair);
+
+        if (member.isFemale) {
+          const bun = new THREE.Mesh(new THREE.SphereGeometry(0.055 * scale, 10, 10), hairMat);
+          bun.position.set(0, headY + 0.03 * scale, -0.13 * scale);
+          group.add(bun);
+        }
+
+        [-0.2 * scale, 0.2 * scale].forEach((ax, idx) => {
+          const arm = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.042 * scale, 0.038 * scale, 0.42 * scale, 8),
+            topMat
+          );
+          arm.position.set(ax, torsoY + 0.02 * scale, 0.12 * scale);
+          arm.rotation.x = idx === 0 ? -0.65 : -0.85;
+          group.add(arm);
+        });
+
+        const propWood = new THREE.MeshStandardMaterial({ color: '#5c3317', roughness: 0.7 });
+        const propPaper = new THREE.MeshStandardMaterial({ color: '#f5ebd6', roughness: 0.8 });
+        if (member.pose === 'sweeping') {
+          const broom = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.35, 8), propWood);
+          broom.position.set(0.15, 0.68, 0.35);
+          broom.rotation.x = 0.42;
+          group.add(broom);
+        } else if (member.pose === 'reading_seated' || member.pose === 'ledger') {
+          const book = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.03, 0.2), propPaper);
+          book.position.set(0, torsoY - 0.06, 0.28);
+          book.rotation.x = 0.35;
+          group.add(book);
+        } else if (member.pose === 'watering') {
+          const pitcher = new THREE.Mesh(
+            new THREE.SphereGeometry(0.11, 10, 10),
+            new THREE.MeshStandardMaterial({ color: '#a34429', roughness: 0.7 })
+          );
+          pitcher.position.set(0.16, torsoY - 0.06, 0.26);
+          group.add(pitcher);
+        }
+
+        const hitBox = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.42, 0.42, 1.75 * scale, 10),
+          new THREE.MeshBasicMaterial({ visible: false })
+        );
+        hitBox.position.y = 0.88 * scale;
+        hitBox.userData = {
+          type: 'person',
+          memberId: member.id,
+          title: member.name,
+          subtitle: `${member.relation} • Click or [E] for Chronicle`
+        };
+        group.add(hitBox);
+        world.interactables.push(hitBox);
+
+        world.scene.add(group);
+
+        const labelEl = document.createElement('button');
+        labelEl.type = 'button';
+        labelEl.className = 'fixed -translate-x-1/2 -translate-y-full pointer-events-auto heritage-panel rounded-xl px-2.5 py-1 text-center border border-amber-400/50 shadow-lg hover:bg-amber-500/25 transition-opacity duration-150 hidden';
+        labelEl.innerHTML = `
+          <span class="block font-serif text-xs font-bold text-amber-200 leading-tight whitespace-nowrap">${member.name}</span>
+          <span class="block text-[9px] text-amber-100/80 whitespace-nowrap">[E] Inspect Chronicle</span>
+        `;
+        labelEl.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openPersonModal(member.id);
+        });
+        labelsLayer.appendChild(labelEl);
+
+        world.personLabels.push({
+          member,
+          anchorPos: new THREE.Vector3(member.pos.x, member.pos.y + (1.72 * scale) + seatOffset, member.pos.z),
+          el: labelEl
+        });
+      });
+    }
+
+    function populateFamilyDirectory() {
+      const listEl = document.getElementById('familyDirectoryList');
+      if (!listEl) return;
+      listEl.innerHTML = '';
+
+      HOUSEHOLD_MEMBERS.forEach((m) => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between gap-2 rounded-xl bg-white/5 hover:bg-amber-500/15 px-2.5 py-1.5 border border-amber-400/15';
+        row.innerHTML = `
+          <div class="min-w-0">
+            <p class="text-xs font-semibold text-amber-100 truncate">${m.name}</p>
+            <p class="text-[10px] text-amber-200/70 truncate">${m.roomLabel}</p>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" data-go-person="${m.id}"
+              class="px-2 py-1 rounded-lg bg-amber-500/25 hover:bg-amber-500/40 text-amber-200 text-[10px] font-semibold">
+              Walk To
+            </button>
+            <button type="button" data-read-person="${m.id}"
+              class="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-amber-100 text-[10px]">
+              Bio
+            </button>
+          </div>
+        `;
+        listEl.appendChild(row);
+      });
+
+      listEl.querySelectorAll('[data-go-person]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const m = HOUSEHOLD_MEMBERS.find((item) => item.id === btn.dataset.goPerson);
+          if (!m) return;
+          const v = m.viewOffset || { x: m.pos.x, y: m.pos.y, z: m.pos.z + 1.8, yaw: 0 };
+          teleportToCoords(v.x, v.y, v.z, v.yaw);
+          document.getElementById('directoryDrawer').classList.add('hidden');
+        });
+      });
+
+      listEl.querySelectorAll('[data-read-person]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.getElementById('directoryDrawer').classList.add('hidden');
+          openPersonModal(btn.dataset.readPerson);
+        });
+      });
+    }
+
+    // ---------------------------------------------------------------------------
+    // 8. TELEPORTATION, MODALS & STRICTLY ISOLATED LIBRARY BOOK READERS
+    // ---------------------------------------------------------------------------
+    function teleportToCoords(x, y, z, yaw = 0) {
+      player.pos.set(x, y, z);
+      player.velY = 0;
+      player.isGrounded = true;
+      player.yaw = yaw;
+      player.pitch = -0.04;
+    }
+
+    function teleportToRoom(roomKey) {
+      const wp = ROOM_WAYPOINTS[roomKey];
+      if (!wp) return;
+      teleportToCoords(wp.x, wp.y, wp.z, wp.yaw);
+    }
+
+    function openPersonModal(memberId) {
+      const m = HOUSEHOLD_MEMBERS.find((item) => item.id === memberId);
+      if (!m) return;
+
+      world.currentPersonModalId = memberId;
+      world.activeModal = 'person';
+
+      document.getElementById('personRelationBadge').textContent = m.relation;
+      document.getElementById('personYears').textContent = m.years;
+      document.getElementById('personFullName').textContent = m.name;
+      document.getElementById('personNickname').textContent = m.nickname;
+      document.getElementById('personRoomTag').textContent = m.roomLabel;
+      document.getElementById('personChoreDesc').textContent = m.chore;
+      document.getElementById('personBioText').textContent = m.bio;
+
+      const pCanvas = document.getElementById('personPortraitCanvas');
+      const artType = m.id === 'francisco'
+        ? 'portrait_francisco'
+        : m.id === 'jose'
+          ? 'portrait_young_rizal'
+          : m.isFemale
+            ? 'portrait_teodora'
+            : 'portrait_europe_rizal';
+      TextureFactory.drawVintagePhoto(pCanvas, artType);
+
+      const modal = document.getElementById('personModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closePersonModal() {
+      const modal = document.getElementById('personModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      if (world.activeModal === 'person') world.activeModal = null;
+    }
+
+    function openPlaqueModal(plaqueData) {
+      if (!plaqueData) return;
+      world.activeModal = 'plaque';
+
+      const catEl = document.getElementById('plaqueCategory');
+      const titleEl = document.getElementById('plaqueTitle');
+      const bodyEl = document.getElementById('plaqueBody');
+      const imgWrap = document.getElementById('plaqueImageWrap');
+      const imgEl = document.getElementById('plaqueImage');
+
+      if (catEl) catEl.textContent = plaqueData.category || 'Historical Marker';
+      if (titleEl) titleEl.textContent = plaqueData.title || 'Historical Artifact';
+      if (bodyEl) bodyEl.textContent = plaqueData.body || '';
+
+      if (imgWrap && imgEl) {
+        if (plaqueData.isFamilyTreePhoto) {
+          imgEl.src = FIXED_FAMILY_TREE_IMAGE;
+          imgWrap.classList.remove('hidden');
+        } else {
+          imgWrap.classList.add('hidden');
+        }
+      }
+
+      const modal = document.getElementById('plaqueModal');
+      if (modal) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+    }
+
+    function closePlaqueModal() {
+      const modal = document.getElementById('plaqueModal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+      if (world.activeModal === 'plaque') world.activeModal = null;
+    }
+
+    function openBookReader(bookKey, focusMemberId = null) {
+      const book = LIBRARY_VOLUMES[bookKey];
+      if (!book) return;
+
+      world.currentBookKey = bookKey;
+      world.currentAlbumPage = 0;
+      if (focusMemberId) {
+        world.selectedMemberId = focusMemberId;
+      }
+      world.activeModal = 'book';
+
+      document.getElementById('bookBindingHeader').style.backgroundColor = book.headerBg || '#1f0f07';
+      document.getElementById('bookVolumeBadge').textContent = book.badge;
+      document.getElementById('bookHeaderTitle').textContent = book.title;
+      document.getElementById('bookSubjectTag').textContent = book.subject;
+
+      renderActiveBookSpread();
+
+      const modal = document.getElementById('bookModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeBookReader() {
+      const modal = document.getElementById('bookModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      if (world.activeModal === 'book') world.activeModal = null;
+    }
+
+    function renderActiveBookSpread() {
+      const book = LIBRARY_VOLUMES[world.currentBookKey];
+      if (!book) return;
+
+      const leftEl = document.getElementById('bookLeftPage');
+      const rightEl = document.getElementById('bookRightPage');
+      const indicatorEl = document.getElementById('bookPageIndicator');
+      const btnPrev = document.getElementById('btnPrevPage');
+      const btnNext = document.getElementById('btnNextPage');
+
+      const totalPages = book.pages.length;
+      const pageIdx = Math.max(0, Math.min(totalPages - 1, world.currentAlbumPage));
+      world.currentAlbumPage = pageIdx;
+
+      const currentPage = book.pages[pageIdx];
+      indicatorEl.textContent = `${currentPage.label || currentPage.plate} (${pageIdx + 1} of ${totalPages})`;
+      btnPrev.disabled = pageIdx === 0;
+      btnNext.disabled = pageIdx >= totalPages - 1;
+
+      if (world.currentBookKey === 'familyTree') {
+        if (currentPage.type === 'interactive_tree') {
+          renderFamilyTreePages(book, leftEl, rightEl);
+        } else {
+          renderOriginalRizalTreeChartPage(book, currentPage, leftEl, rightEl);
+        }
+      } else {
+        renderPhotoAlbumPages(book, leftEl, rightEl);
+      }
+    }
+
+    function renderFamilyTreePages(book, leftEl, rightEl) {
+      const generations = [
+        { gen: 1, title: 'Generation I • Ancestral Roots (Fujian to Biñan)' },
+        { gen: 2, title: 'Generation II • Biñan Landowners' },
+        { gen: 3, title: 'Generation III • Gobernadorcillo of Biñan' },
+        { gen: 4, title: 'Generation IV • Parents of José Rizal (Calamba)' },
+        { gen: 5, title: 'Generation V • The Eleven Mercado-Rizal Children' }
+      ];
+
+      let leftHtml = `
+        <div class="mb-4">
+          <span class="text-[10px] uppercase tracking-[0.22em] text-amber-900 font-bold">
+            ${book.title} &bull; Folio I
+          </span>
+          <h3 class="font-display text-2xl font-bold text-[#241409] mt-0.5">
+            Árbol Genealógico de Rizal
+          </h3>
+          <p class="font-serif italic text-sm text-[#5c3e26]">
+            Select any relative below to read their biographical entry on the facing folio.
+          </p>
+        </div>
+        <div class="space-y-3.5">
+      `;
+
+      generations.forEach((g) => {
+        const members = RIZAL_FAMILY_TREE.filter((m) => m.gen === g.gen);
+        leftHtml += `
+          <div class="rounded-2xl bg-[#e7d6b5]/65 border border-amber-900/20 p-3">
+            <span class="block text-[10px] font-bold uppercase tracking-wider text-amber-950/75 mb-2">
+              ${g.title}
+            </span>
+            <div class="flex flex-wrap gap-1.5">
+              ${members.map((m) => {
+                const isSelected = m.id === world.selectedMemberId;
+                const isHero = m.id === 'jose';
+                return `
+                  <button type="button" data-tree-id="${m.id}"
+                    class="px-2.5 py-1 rounded-xl text-xs font-serif font-semibold transition-all text-left ${
+                      isSelected
+                        ? 'bg-[#3b1e10] text-amber-200 shadow-md ring-2 ring-amber-600'
+                        : isHero
+                          ? 'bg-amber-600/25 text-[#241409] border border-amber-700/40 hover:bg-amber-600/35'
+                          : 'bg-[#f8f1e3] text-[#2b1b10] border border-amber-900/20 hover:bg-amber-200/60'
+                    }">
+                    ${m.name}
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      });
+      leftHtml += `</div>`;
+      leftEl.innerHTML = leftHtml;
+
+      leftEl.querySelectorAll('[data-tree-id]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          world.selectedMemberId = btn.dataset.treeId;
+          renderActiveBookSpread();
+        });
+      });
+
+      const selected = RIZAL_FAMILY_TREE.find((m) => m.id === world.selectedMemberId) || RIZAL_FAMILY_TREE[14];
+      const inHouse = HOUSEHOLD_MEMBERS.find((h) => h.id === selected.id);
+
+      rightEl.innerHTML = `
+        <div class="flex flex-col h-full justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2 border-b border-amber-900/20 pb-3">
+              <span class="text-[10px] font-bold uppercase tracking-[0.2em] text-amber-900">
+                Generation ${selected.gen} &bull; Biographical Entry
+              </span>
+              <span class="font-serif italic text-sm font-semibold text-amber-950">
+                ${selected.years}
+              </span>
+            </div>
+
+            <div class="mt-5 flex flex-col sm:flex-row gap-5 items-start">
+              <div class="w-36 shrink-0 mx-auto sm:mx-0">
+                <div class="photo-frame">
+                  <span class="photo-corner tl"></span>
+                  <span class="photo-corner tr"></span>
+                  <span class="photo-corner bl"></span>
+                  <span class="photo-corner br"></span>
+                  <canvas id="treeMemberCanvas" width="180" height="210" class="w-full h-auto block"></canvas>
+                </div>
+              </div>
+
+              <div class="flex-1">
+                <h3 class="font-display text-2xl sm:text-3xl font-bold text-[#241409] leading-tight">
+                  ${selected.name}
+                </h3>
+                <p class="font-serif italic text-base text-[#6e4726] mt-0.5">
+                  ${selected.nickname}
+                </p>
+
+                <div class="mt-3 space-y-1.5 text-xs text-[#3b2412]">
+                  <div><strong>Lineage Role:</strong> ${selected.relation}</div>
+                  <div><strong>Spouse / Status:</strong> ${selected.spouse}</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="mt-5 rounded-2xl bg-[#e7d6b5]/55 border border-amber-900/20 p-4">
+              <p class="font-serif text-lg text-[#241409] leading-relaxed">
+                ${selected.bio}
+              </p>
+            </div>
+          </div>
+
+          <div class="mt-6 pt-3 border-t border-amber-900/20 flex items-center justify-between gap-2">
+            <span class="font-serif italic text-xs text-[#5c3e26]">
+              Turn to Folio II for the Rizal Mercado Family Tree photograph.
+            </span>
+            ${inHouse ? `
+              <button type="button" id="btnMeetIn3DFromTree"
+                class="px-4 py-2 rounded-xl bg-[#3b1e10] hover:bg-[#4e2916] text-amber-200 text-xs font-semibold shrink-0">
+                Meet in 3D &rarr;
+              </button>
+            ` : ''}
+          </div>
+        </div>
+      `;
+
+      const treeCanvas = document.getElementById('treeMemberCanvas');
+      if (treeCanvas) {
+        const isFemale = ['ines', 'bernarda', 'cirila', 'teodora', 'saturnina', 'narcisa', 'olimpia', 'lucia', 'maria', 'concepcion', 'josefa', 'trinidad', 'soledad'].includes(selected.id);
+        const art = selected.id === 'francisco'
+          ? 'portrait_francisco'
+          : selected.id === 'jose'
+            ? 'portrait_young_rizal'
+            : isFemale
+              ? 'portrait_teodora'
+              : 'portrait_europe_rizal';
+        TextureFactory.drawVintagePhoto(treeCanvas, art);
+      }
+
+      const meetBtn = document.getElementById('btnMeetIn3DFromTree');
+      if (meetBtn && inHouse) {
+        meetBtn.addEventListener('click', () => {
+          closeBookReader();
+          const v = inHouse.viewOffset || { x: inHouse.pos.x, y: inHouse.pos.y, z: inHouse.pos.z + 1.8, yaw: 0 };
+          teleportToCoords(v.x, v.y, v.z, v.yaw);
+        });
+      }
+    }
+
+    function renderOriginalRizalTreeChartPage(book, pageData, leftEl, rightEl) {
+      leftEl.innerHTML = `
+        <div class="flex flex-col h-full justify-between">
+          <div>
+            <div class="flex items-center justify-between text-xs text-[#6e4726] font-serif italic mb-3">
+              <span>Archivo Histórico de Calamba</span>
+              <span>Folio II</span>
+            </div>
+
+            <div class="photo-frame mx-auto text-center">
+              <span class="photo-corner tl"></span>
+              <span class="photo-corner tr"></span>
+              <span class="photo-corner bl"></span>
+              <span class="photo-corner br"></span>
+              <img src="${FIXED_FAMILY_TREE_IMAGE}" alt="${pageData.caption}"
+                class="w-full h-auto max-h-[340px] object-contain block mx-auto rounded" />
+            </div>
+
+            <p class="font-serif italic text-center text-sm text-[#4a301b] mt-3 px-2">
+              ${pageData.caption}
+            </p>
+          </div>
+        </div>
+      `;
+
+      rightEl.innerHTML = `
+        <div class="flex flex-col h-full justify-between">
+          <div>
+            <span class="text-[10px] font-bold uppercase tracking-[0.2em] text-amber-900">
+              ${book.title} &bull; Folio II
+            </span>
+            <h3 class="font-display text-2xl sm:text-3xl font-bold text-[#241409] mt-1 leading-tight">
+              The Rizal Mercado Family Tree
+            </h3>
+            <p class="font-serif italic text-base text-[#6e4726] mt-1">
+              Calamba, Laguna, Philippines &bull; Francisco Mercado &amp; Teodora Alonso (m. 1848)
+            </p>
+
+            <div class="w-16 h-px bg-amber-900/30 my-4"></div>
+
+            <p class="font-serif text-lg sm:text-xl text-[#241409] leading-relaxed">
+              ${pageData.notes}
+            </p>
+          </div>
+
+          <div class="mt-6 pt-3 border-t border-amber-900/20">
+            <p class="font-serif italic text-xs text-[#5c3e26]">
+              Use "Previous Page" below to return to the interactive clickable lineage tree.
+            </p>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPhotoAlbumPages(book, leftEl, rightEl) {
+      const pageData = book.pages[world.currentAlbumPage];
+      if (!pageData) return;
+
+      leftEl.innerHTML = `
+        <div class="flex flex-col h-full justify-between">
+          <div>
+            <div class="flex items-center justify-between text-xs text-[#6e4726] font-serif italic mb-3">
+              <span>${pageData.plate}</span>
+              <span>${pageData.year}</span>
+            </div>
+
+            <div class="photo-frame mx-auto max-w-md">
+              <span class="photo-corner tl"></span>
+              <span class="photo-corner tr"></span>
+              <span class="photo-corner bl"></span>
+              <span class="photo-corner br"></span>
+              ${pageData.imageUrl ? `
+                <img id="albumRealPhotoImg" src="${pageData.imageUrl}" alt="${pageData.caption}"
+                  class="w-full max-h-[340px] object-contain mx-auto block sepia-[.35]" />
+              ` : ''}
+              <canvas id="albumFallbackCanvas" width="360" height="270"
+                class="w-full h-auto ${pageData.imageUrl ? 'hidden' : 'block'}"></canvas>
+            </div>
+
+            <p class="font-serif italic text-center text-sm text-[#4a301b] mt-3 px-2">
+              ${pageData.caption}
+            </p>
+          </div>
+        </div>
+      `;
+
+      const fallbackCanvas = document.getElementById('albumFallbackCanvas');
+      if (fallbackCanvas) {
+        TextureFactory.drawVintagePhoto(fallbackCanvas, pageData.artType || 'view_facade');
+      }
+
+      const realImg = document.getElementById('albumRealPhotoImg');
+      if (realImg && fallbackCanvas) {
+        realImg.onerror = () => {
+          realImg.classList.add('hidden');
+          fallbackCanvas.classList.remove('hidden');
+          fallbackCanvas.classList.add('block');
+        };
+      }
+
+      rightEl.innerHTML = `
+        <div class="flex flex-col h-full justify-between">
+          <div>
+            <span class="text-[10px] font-bold uppercase tracking-[0.2em] text-amber-900">
+              ${book.title} &bull; ${pageData.plate}
+            </span>
+            <h3 class="font-display text-2xl sm:text-3xl font-bold text-[#241409] mt-1 leading-tight">
+              ${pageData.caption}
+            </h3>
+            <p class="font-serif italic text-base text-[#6e4726] mt-1">
+              ${pageData.year}
+            </p>
+
+            <div class="w-16 h-px bg-amber-900/30 my-4"></div>
+
+            <p class="font-serif text-lg sm:text-xl text-[#241409] leading-relaxed">
+              ${pageData.notes}
+            </p>
+          </div>
+
+          <div class="mt-6 pt-3 border-t border-amber-900/20 flex items-center justify-between text-xs text-[#5c3e26] font-serif italic">
+            <span>${book.subject}</span>
+            <span>Plate ${world.currentAlbumPage + 1} of ${book.pages.length}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function closeAllModals() {
+      closePersonModal();
+      closePlaqueModal();
+      closeBookReader();
+    }
+
+    function triggerInteraction() {
+      if (world.activeModal) return;
+      const target = world.hoveredInteractable;
+      if (!target || !target.userData) return;
+
+      const data = target.userData;
+      if (data.type === 'person') {
+        openPersonModal(data.memberId);
+      } else if (data.type === 'book') {
+        openBookReader(data.bookKey);
+      } else if (data.type === 'plaque') {
+        openPlaqueModal(data.plaqueData);
+      }
+    }
+
+    // ---------------------------------------------------------------------------
+    // 9. FIRST-PERSON PLAYER PHYSICS, STAIRWAYS & ROOM DETECTION
+    // ---------------------------------------------------------------------------
+    function getFloorElevationAt(x, z, currentY) {
+      if (Math.abs(x) <= 1.25 && z <= -0.45 && z >= -5.6) {
+        const t = THREE.MathUtils.clamp((-0.5 - z) / 5.0, 0, 1);
+        return t * 4.2;
+      }
+
+      if (x >= -0.25 && x <= 1.45 && z <= -11.45 && z >= -16.0) {
+        const t = THREE.MathUtils.clamp((z - (-15.9)) / 4.4, 0, 1);
+        return t * 4.2;
+      }
+
+      if (currentY >= 2.2) {
+        const inMainSecondFloor = Math.abs(x) <= 8.05 && Math.abs(z) <= 7.05;
+        const inRearTerrace = x >= -7.75 && x <= 6.45 && z >= -11.5 && z <= -7.0;
+        const inStairOpening = Math.abs(x) <= 1.32 && z <= -0.35 && z >= -5.65;
+        if ((inMainSecondFloor || inRearTerrace) && !inStairOpening) {
+          return 4.2;
+        }
+      }
+
+      return 0;
+    }
+
+    function resolveWallCollisions(nextX, nextZ, playerY) {
+      let rx = nextX;
+      let rz = nextZ;
+      const r = player.radius;
+      const pMinY = playerY + 0.15;
+      const pMaxY = playerY + player.eyeHeight;
+
+      for (let i = 0; i < world.wallBoxes.length; i++) {
+        const b = world.wallBoxes[i];
+        if (pMaxY <= b.minY || pMinY >= b.maxY) continue;
+
+        const closestX = THREE.MathUtils.clamp(rx, b.minX, b.maxX);
+        const closestZ = THREE.MathUtils.clamp(rz, b.minZ, b.maxZ);
+        const dx = rx - closestX;
+        const dz = rz - closestZ;
+        const distSq = dx * dx + dz * dz;
+
+        if (distSq < r * r) {
+          const dist = Math.sqrt(distSq);
+          if (dist > 0.0001) {
+            const overlap = r - dist;
+            rx += (dx / dist) * overlap;
+            rz += (dz / dist) * overlap;
+          } else {
+            rx += r;
+          }
+        }
+      }
+
+      rx = THREE.MathUtils.clamp(rx, -18.2, 18.2);
+      rz = THREE.MathUtils.clamp(rz, -17.2, 20.6);
+      return { x: rx, z: rz };
+    }
+
+    function updateHudLocation() {
+      const x = player.pos.x;
+      const y = player.pos.y;
+      const z = player.pos.z;
+
+      const floorBadge = document.getElementById('hudFloorBadge');
+      const roomName = document.getElementById('hudRoomName');
+      if (!floorBadge || !roomName) return;
+
+      if (y >= 3.2) {
+        floorBadge.textContent = 'Second Floor';
+        if (z < -7.0) {
+          roomName.textContent = x < -2.2 ? 'La Cocina (Traditional Kitchen)' : 'La Azotea & Tapayan Terrace';
+        } else if (x < -1.35) {
+          roomName.textContent = z > -1.0 ? 'The Grand Sala (Main Parlor)' : 'El Comedor (Dining Hall)';
+        } else if (x > 1.35) {
+          if (z > -1.4) {
+            roomName.textContent = 'Antesala & La Biblioteca';
+          } else if (x > 4.5) {
+            roomName.textContent = 'Kuwarto ng mga Magulang (Birthplace)';
+          } else if (z > -4.6) {
+            roomName.textContent = 'Kuwarto ng mga Babae (Girls’ Room)';
+          } else {
+            roomName.textContent = 'Kuwarto ng mga Lalaki (Boys’ Room)';
+          }
+        } else {
+          roomName.textContent = 'Upper Caida & Grand Escalera';
+        }
+      } else {
+        floorBadge.textContent = 'Ground Floor';
+        if (Math.abs(x) <= 8.0 && Math.abs(z) <= 7.0) {
+          if (x > 2.35) {
+            roomName.textContent = 'Ground-Floor Heritage Gallery';
+          } else if (x < -2.35) {
+            roomName.textContent = 'West Zaguan & Karwahe Exhibit';
+          } else {
+            roomName.textContent = 'Central Zaguan & Escalera';
+          }
+        } else if (z > 7.0) {
+          roomName.textContent = x < -3.0 ? 'Garden & Bahay Kubo Playhouse' : 'Front Courtyard & Monument';
+        } else {
+          roomName.textContent = x > 5.0 ? 'Stone Well Tower (Balon)' : 'Rear Garden & Exterior Stairs';
+        }
+      }
+    }
+
+    function updatePlayer(dt) {
+      if (world.activeModal) return;
+
+      const turnSpeed = 1.95;
+      if (player.keys.turnLeft) player.yaw += turnSpeed * dt;
+      if (player.keys.turnRight) player.yaw -= turnSpeed * dt;
+
+      let moveForward = (player.keys.forward ? 1 : 0) - (player.keys.backward ? 1 : 0) - player.joy.y;
+      let moveRight = (player.keys.right ? 1 : 0) - (player.keys.left ? 1 : 0) + player.joy.x;
+
+      const mag = Math.hypot(moveForward, moveRight);
+      if (mag > 1) {
+        moveForward /= mag;
+        moveRight /= mag;
+      }
+
+      const speed = player.keys.sprint ? 6.2 : 3.9;
+      const forwardX = -Math.sin(player.yaw);
+      const forwardZ = -Math.cos(player.yaw);
+      const rightX = Math.cos(player.yaw);
+      const rightZ = -Math.sin(player.yaw);
+
+      const vx = (forwardX * moveForward + rightX * moveRight) * speed;
+      const vz = (forwardZ * moveForward + rightZ * moveRight) * speed;
+
+      const resolved = resolveWallCollisions(player.pos.x + vx * dt, player.pos.z + vz * dt, player.pos.y);
+      player.pos.x = resolved.x;
+      player.pos.z = resolved.z;
+
+      const groundY = getFloorElevationAt(player.pos.x, player.pos.z, player.pos.y);
+      if (player.isGrounded && player.velY <= 0) {
+        player.pos.y = groundY;
+      } else {
+        player.velY -= 16.5 * dt;
+        player.pos.y += player.velY * dt;
+        if (player.pos.y <= groundY) {
+          player.pos.y = groundY;
+          player.velY = 0;
+          player.isGrounded = true;
+        }
+      }
+
+      if (mag > 0.08 && player.isGrounded) {
+        player.bobTimer += dt * (player.keys.sprint ? 12.5 : 9.0);
+      } else {
+        player.bobTimer = 0;
+      }
+
+      const bobOffset = Math.sin(player.bobTimer) * 0.032;
+      world.camera.position.set(player.pos.x, player.pos.y + player.eyeHeight + bobOffset, player.pos.z);
+      world.camera.rotation.y = player.yaw;
+      world.camera.rotation.x = player.pitch;
+
+      updateHudLocation();
+    }
+
+    // ---------------------------------------------------------------------------
+    // 10. RAYCASTING, PROXIMITY LABELS & RADAR MINI-MAP
+    // ---------------------------------------------------------------------------
+    const centerRaycaster = new THREE.Raycaster();
+    const centerCoords = new THREE.Vector2(0, 0);
+
+    function updateRaycastPrompt(elapsed) {
+      if (world.punkahFan) {
+        world.punkahFan.rotation.x = Math.sin(elapsed * 1.45) * 0.22;
+      }
+      world.plaqueGems.forEach((p) => {
+        p.mesh.rotation.y = elapsed * 1.4 + p.phase;
+        p.mesh.position.y = p.baseY + Math.sin(elapsed * 2.2 + p.phase) * 0.045;
+      });
+      world.glowingBooks.forEach((b) => {
+        b.mesh.material.emissiveIntensity = 0.22 + Math.sin(elapsed * 2.6 + b.phase) * 0.14;
+      });
+
+      const promptEl = document.getElementById('interactPrompt');
+      const reticleEl = document.getElementById('reticleDot');
+      if (!promptEl || !reticleEl) return;
+
+      if (world.activeModal) {
+        promptEl.classList.add('hidden');
+        world.hoveredInteractable = null;
+        return;
+      }
+
+      centerRaycaster.setFromCamera(centerCoords, world.camera);
+      centerRaycaster.far = 4.6;
+      const hits = centerRaycaster.intersectObjects(world.interactables, false);
+
+      if (hits.length > 0 && hits[0].object.userData) {
+        const hitObj = hits[0].object;
+        world.hoveredInteractable = hitObj;
+        document.getElementById('interactTitle').textContent = hitObj.userData.title || '';
+        document.getElementById('interactSubtitle').textContent = hitObj.userData.subtitle || '';
+        promptEl.classList.remove('hidden');
+        promptEl.classList.add('flex');
+        reticleEl.classList.add('reticle-active');
+      } else {
+        world.hoveredInteractable = null;
+        promptEl.classList.add('hidden');
+        promptEl.classList.remove('flex');
+        reticleEl.classList.remove('reticle-active');
+      }
+    }
+
+    function updateFloatingLabels() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const proj = new THREE.Vector3();
+
+      world.personLabels.forEach((item) => {
+        if (world.activeModal) {
+          item.el.classList.add('hidden');
+          return;
+        }
+        const dist = player.pos.distanceTo(item.anchorPos);
+        const sameFloor = Math.abs(player.pos.y - item.member.pos.y) < 2.2;
+        if (!sameFloor || dist > 6.8) {
+          item.el.classList.add('hidden');
+          return;
+        }
+
+        proj.copy(item.anchorPos).project(world.camera);
+        if (proj.z > 1) {
+          item.el.classList.add('hidden');
+          return;
+        }
+
+        const sx = (proj.x * 0.5 + 0.5) * w;
+        const sy = (-proj.y * 0.5 + 0.5) * h;
+        item.el.style.left = `${sx}px`;
+        item.el.style.top = `${sy}px`;
+        item.el.classList.remove('hidden');
+      });
+    }
+
+    function renderMinimap() {
+      const miniCanvas = document.getElementById('minimapCanvas');
+      if (!miniCanvas) return;
+      const g = miniCanvas.getContext('2d');
+      const w = miniCanvas.width;
+      const h = miniCanvas.height;
+      const cx = w * 0.5;
+      const cy = h * 0.5;
+      const scale = 3.1;
+
+      g.clearRect(0, 0, w, h);
+
+      g.fillStyle = '#1f2e19';
+      g.beginPath();
+      g.arc(cx, cy, cx - 2, 0, Math.PI * 2);
+      g.fill();
+
+      g.fillStyle = player.pos.y >= 3.2 ? '#4d2b16' : '#4a4742';
+      g.fillRect(cx - 8 * scale, cy - 7 * scale, 16 * scale, 14 * scale);
+      g.strokeStyle = '#d99b26';
+      g.lineWidth = 1.2;
+      g.strokeRect(cx - 8 * scale, cy - 7 * scale, 16 * scale, 14 * scale);
+
+      g.fillStyle = '#6e3220';
+      g.fillRect(cx - 7.7 * scale, cy - 11.5 * scale, 14.2 * scale, 4.5 * scale);
+
+      const onSecondFloor = player.pos.y >= 3.2;
+      HOUSEHOLD_MEMBERS.forEach((m) => {
+        const mSecond = m.pos.y >= 3.2;
+        if (mSecond !== onSecondFloor) return;
+        const mx = cx + m.pos.x * scale;
+        const my = cy + m.pos.z * scale;
+        g.fillStyle = '#f59e0b';
+        g.beginPath();
+        g.arc(mx, my, 2.3, 0, Math.PI * 2);
+        g.fill();
+      });
+
+      const px = cx + player.pos.x * scale;
+      const py = cy + player.pos.z * scale;
+      g.save();
+      g.translate(px, py);
+      g.rotate(-player.yaw);
+      g.fillStyle = 'rgba(56, 189, 248, 0.35)';
+      g.beginPath();
+      g.moveTo(0, 0);
+      g.lineTo(-7, -14);
+      g.lineTo(7, -14);
+      g.closePath();
+      g.fill();
+
+      g.fillStyle = '#38bdf8';
+      g.beginPath();
+      g.arc(0, 0, 3.2, 0, Math.PI * 2);
+      g.fill();
+      g.restore();
+    }
+
+    // ---------------------------------------------------------------------------
+    // 11. INPUT CONTROLS, UI EVENTS & ANIMATION LOOP
+    // ---------------------------------------------------------------------------
+    function setupControlsAndEvents() {
+      const canvas = document.getElementById('worldCanvas');
+
+      document.getElementById('btnStartTour').addEventListener('click', () => {
+        document.getElementById('welcomeOverlay').classList.add('hidden');
+        document.getElementById('topHud').classList.remove('hidden');
+        document.getElementById('topHud').classList.add('flex');
+        document.getElementById('hudReticleWrap').classList.remove('hidden');
+        document.getElementById('touchControls').classList.remove('hidden');
+        document.getElementById('touchControls').classList.add('flex');
+        world.activeModal = null;
+      });
+
+      document.getElementById('btnStartInLibrary').addEventListener('click', () => {
+        document.getElementById('welcomeOverlay').classList.add('hidden');
+        document.getElementById('topHud').classList.remove('hidden');
+        document.getElementById('topHud').classList.add('flex');
+        document.getElementById('hudReticleWrap').classList.remove('hidden');
+        document.getElementById('touchControls').classList.remove('hidden');
+        document.getElementById('touchControls').classList.add('flex');
+        world.activeModal = null;
+        teleportToRoom('antesala');
+      });
+
+      document.getElementById('btnToggleAudio').addEventListener('click', () => AmbientAudio.toggle());
+
+      const dirDrawer = document.getElementById('directoryDrawer');
+      document.getElementById('btnToggleDirectory').addEventListener('click', () => {
+        dirDrawer.classList.toggle('hidden');
+      });
+      document.getElementById('btnCloseDirectory').addEventListener('click', () => {
+        dirDrawer.classList.add('hidden');
+      });
+
+      document.querySelectorAll('.room-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          teleportToRoom(btn.dataset.room);
+          dirDrawer.classList.add('hidden');
+        });
+      });
+
+      document.getElementById('btnQuickOpenBooks').addEventListener('click', () => {
+        teleportToRoom('antesala');
+      });
+
+      document.getElementById('btnClosePersonModal').addEventListener('click', closePersonModal);
+      document.getElementById('btnDonePersonModal').addEventListener('click', closePersonModal);
+      document.getElementById('btnOpenTreeFromPerson').addEventListener('click', () => {
+        const id = world.currentPersonModalId;
+        closePersonModal();
+        openBookReader('familyTree', id);
+      });
+      document.getElementById('btnNextFamilyMember').addEventListener('click', () => {
+        const idx = HOUSEHOLD_MEMBERS.findIndex((m) => m.id === world.currentPersonModalId);
+        const nextMember = HOUSEHOLD_MEMBERS[(idx + 1) % HOUSEHOLD_MEMBERS.length];
+        openPersonModal(nextMember.id);
+      });
+
+      document.getElementById('btnClosePlaque').addEventListener('click', closePlaqueModal);
+      document.getElementById('btnDonePlaque').addEventListener('click', closePlaqueModal);
+
+      document.getElementById('btnCloseBook').addEventListener('click', closeBookReader);
+      document.getElementById('btnPrevPage').addEventListener('click', () => {
+        if (world.currentAlbumPage > 0) {
+          world.currentAlbumPage--;
+          renderActiveBookSpread();
+        }
+      });
+      document.getElementById('btnNextPage').addEventListener('click', () => {
+        const book = LIBRARY_VOLUMES[world.currentBookKey];
+        if (book && world.currentAlbumPage < book.pages.length - 1) {
+          world.currentAlbumPage++;
+          renderActiveBookSpread();
+        }
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'Escape') {
+          closeAllModals();
+          dirDrawer.classList.add('hidden');
+          return;
+        }
+        if (world.activeModal) {
+          if (world.activeModal === 'book') {
+            if (e.code === 'ArrowLeft') document.getElementById('btnPrevPage').click();
+            if (e.code === 'ArrowRight') document.getElementById('btnNextPage').click();
+          }
+          return;
+        }
+
+        switch (e.code) {
+          case 'KeyW':
+          case 'ArrowUp':
+            player.keys.forward = true;
+            break;
+          case 'KeyS':
+          case 'ArrowDown':
+            player.keys.backward = true;
+            break;
+          case 'KeyA':
+            player.keys.left = true;
+            break;
+          case 'KeyD':
+            player.keys.right = true;
+            break;
+          case 'ArrowLeft':
+            player.keys.turnLeft = true;
+            break;
+          case 'ArrowRight':
+            player.keys.turnRight = true;
+            break;
+          case 'ShiftLeft':
+          case 'ShiftRight':
+            player.keys.sprint = true;
+            break;
+          case 'Space':
+            if (player.isGrounded) {
+              player.velY = 6.2;
+              player.isGrounded = false;
+            }
+            break;
+          case 'KeyE':
+            triggerInteraction();
+            break;
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        switch (e.code) {
+          case 'KeyW':
+          case 'ArrowUp':
+            player.keys.forward = false;
+            break;
+          case 'KeyS':
+          case 'ArrowDown':
+            player.keys.backward = false;
+            break;
+          case 'KeyA':
+            player.keys.left = false;
+            break;
+          case 'KeyD':
+            player.keys.right = false;
+            break;
+          case 'ArrowLeft':
+            player.keys.turnLeft = false;
+            break;
+          case 'ArrowRight':
+            player.keys.turnRight = false;
+            break;
+          case 'ShiftLeft':
+          case 'ShiftRight':
+            player.keys.sprint = false;
+            break;
+        }
+      });
+
+      canvas.addEventListener('mousedown', (e) => {
+        if (world.activeModal) return;
+        player.dragLook.active = true;
+        player.dragLook.moved = false;
+        player.dragLook.lastX = e.clientX;
+        player.dragLook.lastY = e.clientY;
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (!player.dragLook.active || world.activeModal) return;
+        const dx = e.clientX - player.dragLook.lastX;
+        const dy = e.clientY - player.dragLook.lastY;
+        if (Math.hypot(dx, dy) > 2) player.dragLook.moved = true;
+
+        player.yaw -= dx * 0.0038;
+        player.pitch = THREE.MathUtils.clamp(player.pitch - dy * 0.0032, -1.15, 1.15);
+        player.dragLook.lastX = e.clientX;
+        player.dragLook.lastY = e.clientY;
+      });
+
+      window.addEventListener('mouseup', (e) => {
+        if (!player.dragLook.active) return;
+        const wasMoved = player.dragLook.moved;
+        player.dragLook.active = false;
+        if (!wasMoved && e.target === canvas && !world.activeModal) {
+          triggerInteraction();
+        }
+      });
+
+      let lookTouchId = null;
+      let lastTouchX = 0;
+      let lastTouchY = 0;
+
+      canvas.addEventListener('touchstart', (e) => {
+        if (world.activeModal) return;
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          const t = e.changedTouches[i];
+          if (lookTouchId === null) {
+            lookTouchId = t.identifier;
+            lastTouchX = t.clientX;
+            lastTouchY = t.clientY;
+          }
+        }
+      }, { passive: true });
+
+      canvas.addEventListener('touchmove', (e) => {
+        if (world.activeModal) return;
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          const t = e.changedTouches[i];
+          if (t.identifier === lookTouchId) {
+            const dx = t.clientX - lastTouchX;
+            const dy = t.clientY - lastTouchY;
+            player.yaw -= dx * 0.005;
+            player.pitch = THREE.MathUtils.clamp(player.pitch - dy * 0.004, -1.15, 1.15);
+            lastTouchX = t.clientX;
+            lastTouchY = t.clientY;
+          }
+        }
+      }, { passive: true });
+
+      canvas.addEventListener('touchend', (e) => {
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          if (e.changedTouches[i].identifier === lookTouchId) {
+            lookTouchId = null;
+          }
+        }
+      }, { passive: true });
+
+      const joyBase = document.getElementById('joyBase');
+      const joyKnob = document.getElementById('joyKnob');
+      let joyTouchId = null;
+
+      joyBase.addEventListener('touchstart', (e) => {
+        const t = e.changedTouches[0];
+        joyTouchId = t.identifier;
+      }, { passive: true });
+
+      joyBase.addEventListener('touchmove', (e) => {
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          const t = e.changedTouches[i];
+          if (t.identifier === joyTouchId) {
+            const rect = joyBase.getBoundingClientRect();
+            const cx = rect.left + rect.width * 0.5;
+            const cy = rect.top + rect.height * 0.5;
+            const maxR = rect.width * 0.36;
+            let dx = t.clientX - cx;
+            let dy = t.clientY - cy;
+            const d = Math.hypot(dx, dy);
+            if (d > maxR) {
+              dx = (dx / d) * maxR;
+              dy = (dy / d) * maxR;
+            }
+            joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+            player.joy.x = dx / maxR;
+            player.joy.y = dy / maxR;
+          }
+        }
+      }, { passive: true });
+
+      const resetJoy = () => {
+        joyTouchId = null;
+        joyKnob.style.transform = 'translate(0px, 0px)';
+        player.joy.x = 0;
+        player.joy.y = 0;
+      };
+      joyBase.addEventListener('touchend', resetJoy, { passive: true });
+      joyBase.addEventListener('touchcancel', resetJoy, { passive: true });
+
+      document.getElementById('btnMobileJump').addEventListener('click', () => {
+        if (player.isGrounded && !world.activeModal) {
+          player.velY = 6.2;
+          player.isGrounded = false;
+        }
+      });
+      document.getElementById('btnMobileInteract').addEventListener('click', triggerInteraction);
+
+      window.addEventListener('resize', () => {
+        if (!world.camera || !world.renderer) return;
+        world.camera.aspect = window.innerWidth / window.innerHeight;
+        world.camera.updateProjectionMatrix();
+        world.renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(world.clock.getDelta(), 0.05);
+      const elapsed = world.clock.elapsedTime;
+
+      updatePlayer(dt);
+      updateRaycastPrompt(elapsed);
+      updateFloatingLabels();
+      renderMinimap();
+
+      world.renderer.render(world.scene, world.camera);
+    }
+
+    window.onload = function () {
+      world.activeModal = 'welcome';
+      initThreeWorld();
+      setupControlsAndEvents();
+      animate();
+    };
+  </script>
+</body>
+</html>
